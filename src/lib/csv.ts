@@ -33,7 +33,7 @@ export function toCSV(expenses: Expense[]): string {
 // Web downloads the file; native writes it to the cache and opens the share sheet.
 export async function exportCSV(expenses: Expense[]) {
   const csv = toCSV(expenses);
-  const name = 'spendify-expenses.csv';
+  const name = 'finora-expenses.csv';
   if (Platform.OS === 'web') {
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
     const a = document.createElement('a');

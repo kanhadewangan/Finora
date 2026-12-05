@@ -3,7 +3,8 @@ import { useSyncExternalStore } from 'react';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-import { defaultSettings, seedExpenses } from './seed';
+import { redateDemoDay } from './redate';
+import { defaultSettings } from './seed';
 import type { Expense, Settings } from './types';
 
 // Settings that follow the user to other devices. Notification access and onboarding are per-device.
@@ -48,7 +49,7 @@ const initialSync: SyncState = { pushedAt: 0, pulledAt: null, lastSyncedAt: null
 export const useStore = create<State>()(
   persist(
     (set) => ({
-      expenses: seedExpenses,
+      expenses: [],
       settings: defaultSettings,
       deleted: {},
       settingsUpdatedAt: 0,
@@ -116,6 +117,20 @@ export const useStore = create<State>()(
     }),
     {
       name: 'spendify:v1',
+      // v1: drop the demo rows (exp_001…) that earlier builds seeded, with tombstones so a synced
+      // backup can't bring them back. Entries the user added have longer ids and stay.
+      // v2: give expenses stuck on the old demo date (26 Apr 2025) their real date.
+      version: 2,
+      migrate: (persisted, version) => {
+        const s = persisted as Pick<State, 'expenses' | 'deleted'>;
+        if (version < 1 && s?.expenses) {
+          const demo = s.expenses.filter((e) => /^exp_\d{3}$/.test(e.id));
+          s.expenses = s.expenses.filter((e) => !demo.includes(e));
+          s.deleted = { ...s.deleted, ...Object.fromEntries(demo.map((e) => [e.id, Date.now()])) };
+        }
+        if (version < 2 && s?.expenses) s.expenses = redateDemoDay(s.expenses);
+        return s as State;
+      },
       storage: createJSONStorage(() => AsyncStorage),
       partialize: ({ expenses, settings, deleted, settingsUpdatedAt, sync, smsSince }) => ({
         expenses,

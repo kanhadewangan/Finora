@@ -44,5 +44,7 @@ export interface Settings {
   dailyLimit: number;
   mergeDuplicates: boolean;
   onboarded: boolean;
+  // shortcut: local test flag until Play billing exists; then derive it from the purchase.
+  isPro?: boolean;
   profile: { name: string; initials: string };
 }

@@ -4,6 +4,7 @@ import { useReducedMotion } from 'react-native-reanimated';
 import { Text } from './Text';
 
 import { formatINR } from '@/lib/format';
+import { gsap } from '@/lib/gsap';
 import type { ColorToken, TypeVariant } from '@/lib/theme';
 
 interface AmountProps {
@@ -19,31 +20,29 @@ const variant: Record<NonNullable<AmountProps['size']>, TypeVariant> = {
   md: 'title2',
 };
 
-const easeOutQuart = (t: number) => 1 - (1 - t) ** 4;
-
-// Counts up from 0 (or the previous value) over 800 ms with smoother easing. Screen readers get only the final value.
+// Counts from the previous value to the new one (GSAP, 0.9 s). Screen readers get only the
+// final value.
 export function Amount({ value, size = 'xl', animate, color = 'label' }: AmountProps) {
   const reduced = useReducedMotion();
   const counting = animate && !reduced;
   const [shown, setShown] = useState(0);
-  const current = useRef(0);
+  const counter = useRef({ n: 0 });
 
   useEffect(() => {
+    const c = counter.current;
     if (!counting) {
-      current.current = value;
+      c.n = value;
       return;
     }
-    const from = current.current;
-    const start = Date.now();
-    let frame = 0;
-    const tick = () => {
-      const p = Math.min(1, (Date.now() - start) / 800);
-      current.current = from + (value - from) * easeOutQuart(p);
-      setShown(current.current);
-      if (p < 1) frame = requestAnimationFrame(tick);
+    const tween = gsap.to(c, {
+      n: value,
+      duration: 0.9,
+      ease: 'expo.out',
+      onUpdate: () => setShown(c.n),
+    });
+    return () => {
+      tween.kill();
     };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
   }, [value, counting]);
 
   return (
@@ -53,7 +52,8 @@ export function Amount({ value, size = 'xl', animate, color = 'label' }: AmountP
       tabular
       accessibilityLabel={formatINR(value)}
       accessibilityLiveRegion="none"
-      numberOfLines={1}>
+      numberOfLines={1}
+      adjustsFontSizeToFit>
       {formatINR(counting ? shown : value)}
     </Text>
   );

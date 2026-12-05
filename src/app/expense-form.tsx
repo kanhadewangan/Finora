@@ -1,20 +1,27 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Check } from 'lucide-react-native';
 import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { categoryIcon } from '@/components/categoryIcon';
-import { Cell, InsetGroup, SheetNavBar, SymbolTile, TextFieldCell } from '@/components/ui';
-import { TODAY } from '@/lib/seed';
+import {
+  Button,
+  InsetGroup,
+  PressableScale,
+  SheetNavBar,
+  Text,
+  TextFieldCell,
+} from '@/components/ui';
+import { Reveal } from '@/lib/gsap';
 import { useStore } from '@/lib/store';
 import { useTheme } from '@/lib/ThemeProvider';
-import { categoryColor, size } from '@/lib/theme';
+import { categoryColor, size, type } from '@/lib/theme';
 import { CATEGORIES, categoryLabel, type Category } from '@/lib/types';
 
-// Add (no id) or edit (?id=) an expense. Presented as a form sheet.
+// Add (no id) or edit (?id=) an expense. Presented as a form sheet: the amount is the hero,
+// then the merchant, then category chips.
 export default function ExpenseForm() {
-  const { c } = useTheme();
+  const { c, scheme } = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -37,13 +44,9 @@ export default function ExpenseForm() {
     if (existing) {
       updateExpense(existing.id, patch);
     } else {
-      // New entries land on the mock data's "today", at the current time of day.
-      const now = new Date();
-      const at = new Date(TODAY);
-      at.setHours(now.getHours(), now.getMinutes());
       addExpense({
         ...patch,
-        at: at.toISOString(),
+        at: new Date().toISOString(),
         status: 'paid',
         source: 'manual',
         paymentMethod: 'Cash',
@@ -54,7 +57,7 @@ export default function ExpenseForm() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <View style={[styles.fill, { backgroundColor: c.bg }]}>
       <SheetNavBar
         title={existing ? 'Edit Expense' : 'New Expense'}
         onCancel={close}
@@ -64,49 +67,101 @@ export default function ExpenseForm() {
       />
       <ScrollView
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingTop: 16, paddingBottom: insets.bottom + 32 }}>
-        <InsetGroup>
-          <TextFieldCell
-            key="merchant"
-            label="Merchant"
-            value={merchant}
-            onChange={setMerchant}
-            placeholder="Swiggy"
-            autoFocus={!existing}
-          />
-          <TextFieldCell
-            key="amount"
-            label="Amount (₹)"
+        contentContainerStyle={{ paddingTop: 8, paddingBottom: insets.bottom + 32 }}>
+        <Reveal style={styles.amount}>
+          <Text variant="amountXL" color={value > 0 ? 'label' : 'label2'}>
+            ₹
+          </Text>
+          <TextInput
             value={amount}
-            onChange={(t) => setAmount(t.replace(/\D/g, ''))}
+            onChangeText={(t) => setAmount(t.replace(/\D/g, '').slice(0, 7))}
             placeholder="0"
-            numeric
+            placeholderTextColor={c.label2}
+            accessibilityLabel="Amount in rupees"
+            autoFocus={!existing}
+            keyboardType="number-pad"
+            inputMode="numeric"
+            keyboardAppearance={scheme}
+            selectionColor={c.tint}
+            // Sized to its digits so the ₹ and the number stay centred together.
+            style={[
+              type.amountXL,
+              styles.amountInput,
+              { color: c.label, width: Math.max(1, amount.length) * 35 + 6 },
+            ]}
           />
-        </InsetGroup>
-        <InsetGroup header="Category">
-          {CATEGORIES.map((cat) => {
-            const Icon = categoryIcon[cat];
-            return (
-              <Cell
-                key={cat}
-                leading={
-                  <SymbolTile
-                    color={categoryColor[cat]}
-                    icon={(color, px) => <Icon size={px} strokeWidth={2.25} color={color} />}
-                  />
-                }
-                leadingSize={size.icon}
-                title={categoryLabel[cat]}
-                trailing={
-                  category === cat ? <Check size={20} strokeWidth={2.75} color={c.tint} /> : null
-                }
-                onPress={() => setCategory(cat)}
-                accessibilityLabel={`${categoryLabel[cat]}${category === cat ? ', selected' : ''}`}
-              />
-            );
-          })}
-        </InsetGroup>
+        </Reveal>
+        <Reveal index={1}>
+          <InsetGroup>
+            <TextFieldCell
+              key="merchant"
+              label="Merchant"
+              value={merchant}
+              onChange={setMerchant}
+              placeholder="Swiggy"
+              last
+            />
+          </InsetGroup>
+        </Reveal>
+        <Reveal index={2} style={styles.section}>
+          <Text variant="caption2" color="label2" upper accessibilityRole="header">
+            Category
+          </Text>
+          <View role="radiogroup" style={styles.chips}>
+            {CATEGORIES.map((cat) => {
+              const Icon = categoryIcon[cat];
+              const on = category === cat;
+              return (
+                <PressableScale
+                  key={cat}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: on }}
+                  accessibilityLabel={categoryLabel[cat]}
+                  onPress={() => setCategory(cat)}
+                  style={[styles.chip, { backgroundColor: on ? c.segOn : c.bg2 }]}>
+                  <Icon size={18} strokeWidth={2.5} color={on ? c.onSeg : c[categoryColor[cat]]} />
+                  <Text variant="subheadline" weight="700" color={on ? 'onSeg' : 'label'}>
+                    {categoryLabel[cat]}
+                  </Text>
+                </PressableScale>
+              );
+            })}
+          </View>
+        </Reveal>
+        <Reveal index={3} style={styles.section}>
+          <View style={!valid && styles.disabled}>
+            <Button label={existing ? 'Save Changes' : 'Add Expense'} onPress={save} />
+          </View>
+        </Reveal>
       </ScrollView>
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  amount: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    paddingVertical: 28,
+    paddingHorizontal: size.inset,
+  },
+  amountInput: {
+    height: 64,
+    paddingVertical: 0,
+    outlineStyle: 'none',
+  } as object,
+  section: { paddingHorizontal: size.inset, gap: 12, marginBottom: 28 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    height: 46,
+    paddingHorizontal: 16,
+    borderRadius: 23,
+  },
+  disabled: { opacity: 0.4 },
+});

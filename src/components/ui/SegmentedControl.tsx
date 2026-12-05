@@ -26,13 +26,13 @@ export function SegmentedControl<T extends string>({
   onChange,
   accessibilityLabel,
 }: SegmentedControlProps<T>) {
-  const { c, scheme } = useTheme();
+  const { c } = useTheme();
   const [width, setWidth] = useState(0);
   const index = Math.max(
     0,
     options.findIndex((o) => o.value === value)
   );
-  const segment = width ? (width - 4) / options.length : 0;
+  const segment = width ? (width - 8) / options.length : 0;
 
   // Selected pill slides between segments (the RN equivalent of layoutId="seg-thumb").
   const x = useSharedValue(0);
@@ -52,12 +52,7 @@ export function SegmentedControl<T extends string>({
       style={[styles.track, { backgroundColor: c.segBg }]}>
       {width > 0 && (
         <Animated.View
-          style={[
-            styles.thumb,
-            { width: segment, backgroundColor: c.segOn },
-            scheme === 'light' && styles.shadow,
-            thumb,
-          ]}
+          style={[styles.thumb, { width: segment, backgroundColor: c.segOn }, thumb]}
         />
       )}
       {options.map((o, i) => {
@@ -81,8 +76,8 @@ export function SegmentedControl<T extends string>({
             style={styles.segment}>
             <Text
               variant="footnote"
-              weight={selected ? '600' : '500'}
-              color="label"
+              weight={selected ? '700' : '500'}
+              color={selected ? 'onSeg' : 'label2'}
               numberOfLines={1}>
               {o.label}
             </Text>
@@ -97,18 +92,15 @@ const styles = StyleSheet.create({
   track: {
     height: size.seg,
     borderRadius: radius.seg,
-    padding: 2,
+    padding: 4,
     flexDirection: 'row',
   },
   thumb: {
     position: 'absolute',
-    top: 2,
-    left: 2,
-    bottom: 2,
+    top: 4,
+    left: 4,
+    bottom: 4,
     borderRadius: radius.segThumb,
-  },
-  shadow: {
-    boxShadow: '0px 3px 8px rgba(0,0,0,0.12), 0px 3px 1px rgba(0,0,0,0.04)',
   },
   segment: { flex: 1, alignItems: 'center', justifyContent: 'center' },
 });

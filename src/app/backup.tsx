@@ -1,12 +1,13 @@
-import { CloudUpload } from 'lucide-react-native';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { GoogleMark } from '@/components/GoogleMark';
+import { Mascot, type MascotHandle } from '@/components/Mascot';
 import {
   Alert,
-  Backdrop,
   Button,
+  Card,
   Cell,
   EmptyState,
   InlineNavBar,
@@ -15,10 +16,13 @@ import {
   TextFieldCell,
 } from '@/components/ui';
 import { formatShortDate, formatTime } from '@/lib/format';
+import { signInWithGoogle } from '@/lib/googleSignIn';
+import { Reveal } from '@/lib/gsap';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { resetSync, syncNow, useSyncStatus } from '@/lib/sync';
 import { useTheme } from '@/lib/ThemeProvider';
+import { radius, size, withAlpha } from '@/lib/theme';
 import { useSession } from '@/lib/useBackup';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -36,7 +40,7 @@ function lastSynced(at: number | null) {
 }
 
 // Backup & Sync: sign in with email + password or an emailed code; then expenses and settings
-// sync on their own. (Google sign-in is ready in lib/googleSignIn.ts but not shown yet.)
+// sync on their own.
 export default function Backup() {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
@@ -55,6 +59,15 @@ export default function Backup() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<'signout' | 'delete' | null>(null);
+
+  // Penny hops each time a sync lands.
+  const penny = useRef<MascotHandle>(null);
+  const lastSeen = useRef(lastSyncedAt);
+  useEffect(() => {
+    if (lastSeen.current === lastSyncedAt) return;
+    lastSeen.current = lastSyncedAt;
+    penny.current?.hop();
+  }, [lastSyncedAt]);
 
   if (!supabase) {
     return (
@@ -118,6 +131,14 @@ export default function Backup() {
     if (!data.session) awaitCode(to, 'signup');
   };
 
+  const google = async () => {
+    setBusy(true);
+    setError(null);
+    const e = await signInWithGoogle();
+    setBusy(false);
+    if (e) setError(e);
+  };
+
   const verify = () =>
     attempt(() => sb.auth.verifyOtp({ email: sentTo!, token: code, type: codeType }));
 
@@ -140,57 +161,74 @@ export default function Backup() {
 
   return (
     <View style={styles.fill}>
-      <Backdrop />
       <InlineNavBar title="Backup & Sync" back={BACK} />
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}>
-        <View style={styles.hero}>
-          <View style={[styles.badge, { backgroundColor: c.tint }]}>
-            <CloudUpload size={34} strokeWidth={2} color={c.onTint} />
+        <Reveal style={styles.heroWrap}>
+          <Card tone="glow" style={styles.hero}>
+            <View style={styles.heroText}>
+              <Text variant="caption2" color="onNightSoft" upper>
+                {session ? 'Last synced' : sentTo ? 'One more step' : 'Optional'}
+              </Text>
+              <Text variant="title1" color="onNight" accessibilityRole="header">
+                {session
+                  ? syncing
+                    ? 'Syncing…'
+                    : lastSynced(lastSyncedAt)
+                  : sentTo
+                    ? 'Enter your code.'
+                    : 'Keep your spends safe.'}
+              </Text>
+              <Text variant="subheadline" color="onNightSoft">
+                {session
+                  ? 'Your expenses back up automatically and stay in sync on every phone you sign in to.'
+                  : 'Back up your expenses and keep them in sync across phones.'}
+              </Text>
+            </View>
+            <View style={styles.penny}>
+              <Mascot
+                ref={penny}
+                size={96}
+                mood={message ? 'worried' : 'happy'}
+                greet
+                shadow={false}
+              />
+            </View>
+          </Card>
+        </Reveal>
+
+        {message && (
+          <View
+            accessibilityLiveRegion="polite"
+            style={[styles.error, { backgroundColor: withAlpha(c.red, 0.14) }]}>
+            <Text variant="footnote" weight="600" color="red">
+              {message}
+            </Text>
           </View>
-          <Text variant="subheadline" color="label2" align="center">
-            {session
-              ? 'Your expenses back up automatically and stay in sync on every phone you sign in to.'
-              : 'Back up your expenses and keep them in sync across phones.'}
-          </Text>
-        </View>
+        )}
 
         {session ? (
-          <>
-            <InsetGroup footer={WHAT}>
-              <Cell key="account" title="Account" value={session.user.email} />
-              <Cell
-                key="last"
-                title="Last synced"
-                value={syncing ? 'Syncing…' : lastSynced(lastSyncedAt)}
-              />
+          <Reveal index={1}>
+            <InsetGroup header="Account" footer={WHAT}>
+              <Cell key="account" title="Signed in as" value={session.user.email} />
             </InsetGroup>
             <View style={styles.actions}>
               <Button
                 label={syncing ? 'Syncing…' : 'Back Up Now'}
                 onPress={() => !syncing && syncNow()}
               />
-            </View>
-            <InsetGroup>
-              <Cell
-                key="signout"
-                title="Sign Out"
-                titleColor="tint"
-                centered
-                onPress={() => setConfirm('signout')}
-              />
-              <Cell
-                key="delete"
-                title="Delete Backup & Account"
-                titleColor="red"
-                centered
+              <Button label="Sign Out" variant="gray" onPress={() => setConfirm('signout')} />
+              <Button
+                label="Delete Backup & Account"
+                variant="destructive"
+                size="md"
                 onPress={() => setConfirm('delete')}
               />
-            </InsetGroup>
-          </>
+            </View>
+          </Reveal>
         ) : sentTo ? (
-          <>
+          <Reveal index={1}>
             <InsetGroup
               footer={
                 codeType === 'signup'
@@ -214,12 +252,20 @@ export default function Backup() {
                 label={busy ? 'Checking…' : 'Verify'}
                 onPress={() => !busy && code.length >= 6 && verify()}
               />
-              <Button label="Back" variant="plain" onPress={() => setSentTo(null)} />
+              <Button label="Back" variant="plain" size="md" onPress={() => setSentTo(null)} />
             </View>
-          </>
+          </Reveal>
         ) : (
-          <>
-            <InsetGroup footer={WHAT}>
+          <Reveal index={1}>
+            <View style={styles.actions}>
+              <Button
+                label={busy ? 'Please wait…' : 'Continue with Google'}
+                variant="gray"
+                icon={<GoogleMark />}
+                onPress={() => !busy && google()}
+              />
+            </View>
+            <InsetGroup header={creating ? 'Create an account' : 'Sign in'} footer={WHAT}>
               <TextFieldCell
                 key="email"
                 label="Email"
@@ -250,6 +296,7 @@ export default function Backup() {
                 <Button
                   label={creating ? 'Have an account? Sign In' : 'New here? Create an Account'}
                   variant="plain"
+                  size="md"
                   onPress={() => {
                     setCreating(!creating);
                     setError(null);
@@ -258,6 +305,7 @@ export default function Backup() {
                 <Button
                   label="Email Me a Code Instead"
                   variant="plain"
+                  size="md"
                   onPress={() => {
                     setMode('code');
                     setError(null);
@@ -273,6 +321,7 @@ export default function Backup() {
                 <Button
                   label="Use a Password Instead"
                   variant="plain"
+                  size="md"
                   onPress={() => {
                     setMode('password');
                     setError(null);
@@ -280,13 +329,7 @@ export default function Backup() {
                 />
               </View>
             )}
-          </>
-        )}
-
-        {message && (
-          <Text variant="footnote" color="red" align="center" style={styles.error}>
-            {message}
-          </Text>
+          </Reveal>
         )}
       </ScrollView>
 
@@ -312,15 +355,18 @@ export default function Backup() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  hero: { alignItems: 'center', gap: 14, paddingTop: 20, paddingBottom: 24, paddingHorizontal: 32 },
-  badge: {
-    width: 72,
-    height: 72,
-    borderRadius: 18,
+  heroWrap: { marginHorizontal: size.inset, marginTop: 8, marginBottom: 28 },
+  hero: { flexDirection: 'row', alignItems: 'flex-end', padding: 22, paddingRight: 8 },
+  heroText: { flex: 1, gap: 8 },
+  penny: { marginBottom: -12 },
+  actions: { paddingHorizontal: size.inset, gap: 6, marginTop: -6, marginBottom: 24 },
+  error: {
+    marginHorizontal: size.inset,
+    marginTop: -12,
+    marginBottom: 20,
+    paddingHorizontal: 18,
+    paddingVertical: 14,
+    borderRadius: radius.button,
     borderCurve: 'continuous',
-    alignItems: 'center',
-    justifyContent: 'center',
   },
-  actions: { paddingHorizontal: 16, gap: 8, marginTop: -8, marginBottom: 24 },
-  error: { paddingHorizontal: 32 },
 });

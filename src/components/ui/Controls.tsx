@@ -22,8 +22,10 @@ export function Switch({ checked, onChange, label }: SwitchProps) {
       accessibilityLabel={label}
       value={checked}
       onValueChange={onChange}
-      trackColor={{ true: c.tint, false: c.switchOff }}
+      trackColor={{ true: c.brand, false: c.switchOff }}
       thumbColor={c.white}
+      // react-native-web tints the on-state thumb separately.
+      {...({ activeThumbColor: c.white } as object)}
       ios_backgroundColor={c.switchOff}
     />
   );
@@ -38,8 +40,8 @@ interface SearchFieldProps {
 export function SearchField({ value, onChange, placeholder = 'Search' }: SearchFieldProps) {
   const { c, scheme } = useTheme();
   return (
-    <View style={[styles.field, { backgroundColor: c.field }]}>
-      <Search size={17} strokeWidth={2.25} color={c.label2} />
+    <View style={[styles.field, { backgroundColor: c.field, borderColor: c.border }]}>
+      <Search size={18} strokeWidth={2.5} color={c.label2} />
       <TextInput
         value={value}
         onChangeText={onChange}
@@ -80,34 +82,41 @@ export function StatusPill({ label, tone = 'tint' }: StatusPillProps) {
 
 const styles = StyleSheet.create({
   field: {
-    height: 36,
-    borderRadius: 10,
-    paddingHorizontal: 8,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  input: { flex: 1, height: 36, paddingVertical: 0, outlineStyle: 'none' } as object,
-  fieldCell: {
-    minHeight: 44,
-    flexDirection: 'row',
-    alignItems: 'center',
+    height: 48,
+    borderRadius: 24,
+    borderWidth: 1,
     paddingHorizontal: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  input: { flex: 1, height: 48, paddingVertical: 0, outlineStyle: 'none' } as object,
+  fieldCell: {
+    minHeight: 56,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 18,
     gap: 12,
   },
-  fieldInput: { flex: 1, minHeight: 44, paddingVertical: 0, outlineStyle: 'none' } as object,
+  fieldInput: {
+    flex: 1,
+    textAlign: 'right',
+    minHeight: 56,
+    paddingVertical: 0,
+    outlineStyle: 'none',
+  } as object,
   tabular: { fontVariant: ['tabular-nums'] },
   fieldRule: {
     position: 'absolute',
-    left: 16,
+    left: 18,
     right: 0,
     bottom: 0,
     height: StyleSheet.hairlineWidth,
   },
   pill: {
-    height: 24,
-    paddingHorizontal: 10,
-    borderRadius: 12,
+    height: 30,
+    paddingHorizontal: 14,
+    borderRadius: 15,
     alignItems: 'center',
     justifyContent: 'center',
     alignSelf: 'center',
@@ -182,7 +191,6 @@ export function TextFieldCell({
         }
         keyboardAppearance={scheme}
         selectionColor={c.tint}
-        textAlign="right"
         style={[type.body, styles.fieldInput, numeric && styles.tabular, { color: c.label }]}
       />
       {!last && <View style={[styles.fieldRule, { backgroundColor: c.separator }]} />}

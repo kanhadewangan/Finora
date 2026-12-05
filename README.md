@@ -1,67 +1,108 @@
-# Spendify
+# Finora (Spendify)
 
-A mobile-first expense tracker built from `.claude/design/design.md`. It's an Expo / React Native app (iOS first, with Android and web also supported), uses mock data, and keeps everything on-device.
+An expense tracker for India that logs your spending for you. Finora reads the payment and order alerts on your phone (Swiggy, Zepto, Amazon, Uber, UPI apps, bank SMS), turns each one into an expense, and shows where your money went today, this week and this month. Built with Expo / React Native; the automatic capture is Android-only.
 
-## Run
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/onboarding.png" width="220" alt="Onboarding with Google sign-in and daily budget"><br><sub>Onboarding</sub></td>
+    <td align="center"><img src="docs/screenshots/consent.png" width="220" alt="Your Data consent page"><br><sub>Consent: what's read and kept</sub></td>
+    <td align="center"><img src="docs/screenshots/home.png" width="220" alt="Today screen"><br><sub>Today</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/expenses.png" width="220" alt="Expenses list"><br><sub>Expenses</sub></td>
+    <td align="center"><img src="docs/screenshots/insights.png" width="220" alt="Insights chart"><br><sub>Insights</sub></td>
+    <td align="center"><img src="docs/screenshots/outlook.png" width="220" alt="Monthly Outlook (Pro)"><br><sub>Monthly Outlook (Pro)</sub></td>
+  </tr>
+</table>
+
+The expenses in these screenshots came from payment alerts posted on an Android emulator and picked up by the app live.
+
+## Features
+
+- **Automatic logging.** A notification listener catches alerts that mention a ₹ amount. It keeps running while the app is closed; captured alerts wait on the phone and become expenses the next time Finora opens. Bank SMS can be added from Settings → SMS Access.
+- **Today, Expenses, Insights.** Spend against a daily limit, a searchable list grouped by day, and Day / Week / Month charts by category.
+- **Daily budget.** Set it during onboarding or on the Daily Budget screen; Home warns when a day goes over.
+- **Backup & sync (optional).** Sign in with Google to back up expenses and settings to Supabase and sync them across devices.
+- **Monthly Outlook (Pro).** Month-end forecast, comparison with last month, and upcoming Indian sales (Myntra EORS, Amazon / Flipkart Republic Day, Big Billion Days, Great Indian Festival…) with an estimated saving based on what you usually spend in those categories.
+- **Consent first.** Before asking for notification access, a **Your Data** page explains what is read, what is kept and what is backed up.
+
+## Privacy
+
+- Only notifications that mention a ₹ amount are kept, and only until they're turned into an expense. Every other notification is ignored and never stored.
+- Only the expense is saved (amount, merchant, category, time, payment method), never the alert text.
+- Nothing leaves the phone unless the user signs in to back up. Backed-up rows are protected by row-level security, so each account can read only its own data, and users can delete their backup and account from Settings → Backup.
+
+## Getting started
+
+The notification listener is a native module (`modules/spendify-notifications`), so the app needs a development or release build. It doesn't run in Expo Go.
 
 ```sh
-npm install
-npx expo start          # then press i (iOS simulator), a (Android) or w (web)
+bun install                 # or npm install
+cp .env.example .env        # optional: fill in Supabase to enable backup
+npx expo run:android        # build and run a dev build on a device or emulator
 ```
 
-State persists to AsyncStorage under `spendify:v1`. To reset the seed data, delete the app from the simulator, or clear site data on web.
+Without the Supabase values in `.env`, the app runs fully offline and hides backup.
 
-## Layout
+Fast release build for a phone (arm64 only, about 45 s when only JS changed):
+
+```sh
+npx expo prebuild -p android --no-install
+cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a
+adb install -r app/build/outputs/apk/release/app-release.apk
+```
+
+### Backup (Supabase)
+
+The app expects a Supabase project with:
+
+- tables `expenses` (per-user rows: `id`, `data`, `updated_at`, `deleted`, `synced_at`) and `user_settings`, both with row-level security limiting each row to its owner
+- RPC functions `push_changes(expenses, settings)` (newest edit wins) and `delete_my_account()`
+- **Google** enabled under Authentication → Providers, using a Google Cloud *Web application* OAuth client whose redirect URI is `https://<project-ref>.supabase.co/auth/v1/callback`
+- `spendify://auth-callback` listed under Authentication → URL Configuration → Redirect URLs. Without it, sign-in ends on the Site URL (e.g. localhost) instead of returning to the app.
+
+Put the project URL and publishable key in `.env`. Never commit the Google client secret; `supabase/config.jsonc` reads it from env.
+
+### Pro
+
+Pro is currently a **local test flag** (`settings.isPro`) that can be unlocked free from the paywall. Google Play billing isn't wired in yet. The sale calendar is a hand-kept list of expected dates in `src/lib/forecast.ts`; retailers confirm exact dates about two weeks ahead.
+
+## Checks
+
+```sh
+bun src/lib/checks.ts       # forecast, stats, date-repair and parser self-checks
+npm run lint
+npx tsc --noEmit
+```
+
+## Project layout
 
 ```
 src/
-  app/                    Expo Router routes
-    _layout.tsx           providers + root stack (push / sheet transitions)
-    index.tsx             animated splash → /onboarding or /home
-    onboarding.tsx        notification-access onboarding + alert
-    (tabs)/_layout.tsx    custom TabBar, fade + rise tab transition
-    (tabs)/home.tsx       Today
-    (tabs)/expenses.tsx   search + segmented filter, grouped by day
-    (tabs)/insights.tsx   Day / Week / Month bar chart, tap to select
-    (tabs)/settings.tsx   tracking, appearance, CSV export
-    expenses/[id].tsx     expense detail, count toggle, delete
-    expense-form.tsx      add / edit sheet (the “+” and “Edit” buttons)
-  components/ui/          design-system components (§3 of the spec)
-  components/             ExpenseCell, SpendifyMark, categoryIcon
+  app/                        Expo Router routes
+    index.tsx                 animated splash → onboarding or Today
+    onboarding.tsx            Google sign-in, daily budget, Turn On Tracking
+    consent.tsx               "Your Data" page before notification access
+    (tabs)/home.tsx           Today
+    (tabs)/expenses.tsx       search, category filter, grouped by day
+    (tabs)/insights.tsx       Day / Week / Month charts, Monthly Outlook entry
+    (tabs)/settings.tsx       tracking, SMS access, appearance, CSV export, backup
+    budget.tsx                daily budget and the last 14 days
+    outlook.tsx               Monthly Outlook (Pro) and paywall
+    backup.tsx                sign in, sync status, delete backup & account
+    expenses/[id].tsx         expense detail
+    expense-form.tsx          add / edit sheet
+  components/                 Mascot (Penny), SpendBuddy, ExpenseCell, ui/ design system
   lib/
-    theme.ts              colour, type, spacing tokens (dark + light)
-    motion.ts             durations, springs, easing, shared layout animations
-    ThemeProvider.tsx     system / dark / light, theme crossfade, status bar
-    store.ts              Zustand store persisted to AsyncStorage
-    seed.ts               mock data anchored to 26 Apr 2025
-    selectors.ts          derived totals, splits, day groups, insight periods
-    csv.ts                CSV export (share sheet on native, download on web)
+    notifications.ts          turns alerts and bank SMS into expenses
+    useNotificationIngest.ts  drains captured alerts and SMS into the store
+    store.ts                  Zustand store persisted to AsyncStorage (with migrations)
+    sync.ts, supabase.ts      two-way backup
+    forecast.ts               monthly forecast and the sale calendar
+    redate.ts                 repairs expenses that old builds dated 26 Apr 2025
+    selectors.ts              totals, category splits, day groups, insight periods
+    theme.ts, motion.ts, gsap.tsx   tokens and animation
+modules/spendify-notifications/   Android notification listener and SMS reader (Kotlin)
 ```
-
-## Deviations from the spec
-
-The spec targets Next.js 15 + Tailwind v4 + motion/react. This repo is an Expo app, so each piece maps to its native equivalent:
-
-| Spec | Here |
-| --- | --- |
-| Next.js App Router, `app/(app)/` | Expo Router, `src/app/` with a `(tabs)` group |
-| Framer Motion / `motion/react` | Reanimated 4 (shared values, layout animations, `Keyframe`) |
-| `MotionConfig reducedMotion="user"` | `useReducedMotion()` — every animation falls back to a 150 ms fade |
-| CSS variables + Tailwind | typed tokens in `lib/theme.ts`, read through `useTheme()` |
-| localStorage | AsyncStorage (localStorage on web) |
-| `<input type="checkbox">` switch | the platform `Switch`, tinted with tokens (it *is* the HIG switch) |
-| Custom push slide (`navDirection` ref) | native-stack iOS push / pop, which is the spring + dimmed, shifted parent the spec describes |
-| 390 px frame, HomeIndicator, 58 px fake safe area | real device safe-area insets; the OS draws the home indicator |
-| PWA manifest splash | `expo-splash-screen` (light #F2F2F7 / dark #000) hands off to the animated JS splash |
-
-Other notes:
-
-- **Seed totals.** The spec's derived numbers don't add up from its own rows. The five rows listed for "today" already sum to ₹2,620, so ₹2,485 isn't reachable. Every total is computed from the store as required, and today gets seven small "others" rows so it has 12 transactions.
-- **Weekday.** 26 Apr 2025 is a Saturday, so the Home eyebrow reads "Saturday, 26 April", which matches the Insights "SATURDAY". The spec's "Thursday" is wrong.
-- **"Today" is fixed.** It is pinned to 26 Apr 2025 (`lib/seed.ts`) so the mock data reads as designed. New manual expenses land on that date at the current time of day.
-- **Uber tile.** It uses `--bg-3` with `--label` text instead of white, so it stays legible in light mode.
-- **Cell press highlight.** It uses `--bg-3` in dark mode and `--fill-2` in light mode, because `--bg-3` equals the page colour in light mode and wouldn't be visible.
-- **Insights periods.** The spec only defines Week. I chose Day = six 4-hour buckets and Month = weeks of the month.
-- **Additions.** The spec leaves the "+" and "Edit" buttons undefined, so I added an add/edit sheet. Spending Limits and Appearance open an alert action list. Help & Support shows an info alert.
-- **Not built.** The optional "playful" theme preset.
-- **Not applicable.** The Lighthouse checklist items are web-only and don't apply to the native build.

@@ -8,7 +8,6 @@ import {
   weekdayName,
   weekdayShort,
 } from './format';
-import { TODAY } from './seed';
 import { CATEGORIES, type Category, type Expense } from './types';
 
 // Pure derivations over the store. Screens memoise these on `expenses`.
@@ -56,7 +55,7 @@ export interface TodaySummary {
   recent: Expense[];
 }
 
-export function todaySummary(expenses: Expense[], today = TODAY): TodaySummary {
+export function todaySummary(expenses: Expense[], today = new Date()): TodaySummary {
   const list = onDay(expenses, today);
   const total = sum(list);
   const yesterday = sum(onDay(expenses, addDays(today, -1)));
@@ -83,7 +82,7 @@ export interface DayGroup {
   items: Expense[];
 }
 
-export function groupByDay(list: Expense[], today = TODAY): DayGroup[] {
+export function groupByDay(list: Expense[], today = new Date()): DayGroup[] {
   const groups = new Map<string, DayGroup>();
   for (const e of sortRecent(list)) {
     const d = new Date(e.at);
@@ -142,7 +141,7 @@ export interface StatsSummary {
   transactionCount: number;
 }
 
-export function statsSummary(expenses: Expense[], today = TODAY): StatsSummary {
+export function statsSummary(expenses: Expense[], today = new Date()): StatsSummary {
   const now = today.getTime();
   const weekStart = addDays(startOfDay(today), -today.getDay());
   const weekEnd = addDays(weekStart, 7);
@@ -154,7 +153,8 @@ export function statsSummary(expenses: Expense[], today = TODAY): StatsSummary {
   const monthlyExpenses = inRange(expenses, monthStart, monthEnd);
   const uniqueDays = new Set(monthlyExpenses.map((e) => dayKey(new Date(e.at)))).size;
   const avgDaily = uniqueDays > 0 ? monthlyTotal / uniqueDays : 0;
-  const transactionCount = counted(expenses).length;
+  // This month, like the totals beside it on Home; an all-time count read as "6 spends, ₹0".
+  const transactionCount = counted(monthlyExpenses).length;
 
   return {
     weeklyTotal,
@@ -171,7 +171,7 @@ export function periodData(
   expenses: Expense[],
   period: Period,
   offset: number,
-  today = TODAY
+  today = new Date()
 ): PeriodData {
   const now = today.getTime();
   const bucket = (key: string, label: string, title: string, start: Date, end: Date): Bucket => ({

@@ -1,6 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
 import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode } from 'react';
-import { Platform, StyleSheet, useColorScheme, View } from 'react-native';
+import { Image, Platform, StyleSheet, useColorScheme, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -16,6 +16,8 @@ interface ThemeValue {
   scheme: Scheme;
   c: Palette;
 }
+
+const GRAIN = require('../../assets/grain.png');
 
 const ThemeContext = createContext<ThemeValue>({ scheme: 'dark', c: palettes.dark });
 
@@ -63,6 +65,18 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     <ThemeContext.Provider value={value}>
       <View style={[styles.fill, { backgroundColor: value.c.bg }]}>
         {children}
+        {/* Film grain over every screen: the texture of the glow, and it dithers its banding. */}
+        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+          <Image
+            source={GRAIN}
+            resizeMode="repeat"
+            // Sized explicitly: an image otherwise takes its source's 128 px size.
+            style={[
+              styles.grain,
+              { tintColor: value.c.grain, opacity: scheme === 'dark' ? 0.07 : 0.05 },
+            ]}
+          />
+        </View>
         <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, coverStyle]} />
       </View>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
@@ -70,4 +84,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   );
 }
 
-const styles = StyleSheet.create({ fill: { flex: 1 } });
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  grain: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
+});

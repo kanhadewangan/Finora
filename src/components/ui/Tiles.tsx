@@ -22,15 +22,15 @@ export function LetterTile({ initial, color, size = sizes.tile }: LetterTileProp
       style={{
         width: size,
         height: size,
-        borderRadius: size / 4,
+        borderRadius: size / 2,
         backgroundColor: c[color],
         alignItems: 'center',
         justifyContent: 'center',
       }}>
       <Text
         color={text}
-        weight="600"
-        style={{ fontSize: size * 0.45, lineHeight: size * 0.55, letterSpacing: 0 }}>
+        weight="700"
+        style={{ fontSize: size * 0.42, lineHeight: size * 0.55, letterSpacing: 0 }}>
         {initial}
       </Text>
     </View>
