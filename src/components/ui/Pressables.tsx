@@ -14,7 +14,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { bouncySpring, spring } from '@/lib/motion';
+import { bouncySpring } from '@/lib/motion';
 import { useTheme } from '@/lib/ThemeProvider';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);

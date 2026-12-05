@@ -1,9 +1,11 @@
 import { Tabs } from 'expo-router';
+import { Easing } from 'react-native';
 
 import { TabBar } from '@/components/ui';
 import { useTheme } from '@/lib/ThemeProvider';
 
-// Tab switch: incoming fades in and rises 8 px over 200 ms. No horizontal slide (HIG).
+// Tab switch: the incoming tab fades in and rises 14 px over 280 ms while its sections replay
+// their staggered entrance (LargeTitleScreen). No horizontal slide.
 export default function TabsLayout() {
   const { c } = useTheme();
   return (
@@ -13,7 +15,10 @@ export default function TabsLayout() {
         headerShown: false,
         sceneStyle: { backgroundColor: c.bg },
         animation: 'fade',
-        transitionSpec: { animation: 'timing', config: { duration: 200 } },
+        transitionSpec: {
+          animation: 'timing',
+          config: { duration: 280, easing: Easing.out(Easing.cubic) },
+        },
         sceneStyleInterpolator: ({ current }) => ({
           sceneStyle: {
             opacity: current.progress.interpolate({
@@ -24,7 +29,7 @@ export default function TabsLayout() {
               {
                 translateY: current.progress.interpolate({
                   inputRange: [-1, 0, 1],
-                  outputRange: [8, 0, 8],
+                  outputRange: [14, 0, 14],
                 }),
               },
             ],

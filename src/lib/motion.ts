@@ -1,6 +1,7 @@
 import {
   Easing,
   FadeIn,
+  FadeInDown,
   FadeOut,
   Keyframe,
   LinearTransition,
@@ -25,16 +26,11 @@ export const bouncySpring: WithSpringConfig = { stiffness: 500, damping: 20, mas
 export const reducedEnter = FadeIn.duration(dur.fast);
 export const reducedExit = FadeOut.duration(dur.fast);
 
-// Inset group rows: opacity 0 → 1, y 8 → 0, staggered 40 ms.
+// Inset group rows: fade in from below, staggered 40 ms.
+// shortcut: a stock FadeInDown, not a Keyframe. On web Reanimated pins Keyframe-entered rows
+// that also have a `layout` transition to position:absolute, which collapses the group.
 export const rowEntering = (index: number, reduced: boolean) =>
-  reduced
-    ? reducedEnter
-    : new Keyframe({
-        0: { opacity: 0, transform: [{ translateY: 8 }] },
-        100: { opacity: 1, transform: [{ translateY: 0 }], easing: easeOutFn },
-      })
-        .duration(dur.base)
-        .delay(Math.min(index, 12) * 40);
+  reduced ? reducedEnter : FadeInDown.duration(dur.base).delay(Math.min(index, 12) * 40);
 
 export const rowExiting = (reduced: boolean) => (reduced ? reducedExit : FadeOut.duration(200));
 

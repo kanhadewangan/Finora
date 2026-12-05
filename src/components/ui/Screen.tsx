@@ -1,6 +1,6 @@
 import { ChevronLeft } from 'lucide-react-native';
-import { useRouter, type Href } from 'expo-router';
-import type { ReactNode } from 'react';
+import { useFocusEffect, useRouter, type Href } from 'expo-router';
+import { useCallback, useRef, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type ScrollViewProps } from 'react-native';
 import Animated, {
   Extrapolation,
@@ -11,11 +11,14 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Backdrop } from './Gradient';
+import { Glow } from './Glow';
 import { Text } from './Text';
 
+import { RevealPulse } from '@/lib/gsap';
 import { useTheme } from '@/lib/ThemeProvider';
 import { size } from '@/lib/theme';
+
+const GLOW_H = 400;
 
 interface LargeTitleScreenProps {
   title: string;
@@ -37,10 +40,30 @@ export function LargeTitleScreen({
   children,
   keyboardShouldPersistTaps,
 }: LargeTitleScreenProps) {
-  const { c } = useTheme();
+  const { c, scheme } = useTheme();
   const insets = useSafeAreaInsets();
   const top = Math.max(insets.top, 20);
   const y = useSharedValue(0);
+  // Fixed behind the scroll; the sticky bar draws the same glow so it never cuts a band out.
+  const glow = (
+    <Glow
+      x={0.78}
+      y={-0.12}
+      r={0.9}
+      height={GLOW_H}
+      style={{ opacity: scheme === 'dark' ? 0.6 : 0.2 }}
+    />
+  );
+
+  // Coming back to this tab replays its entrance (not on the first focus: mount already does).
+  const [pulse, setPulse] = useState(0);
+  const mounted = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (mounted.current) setPulse((n) => n + 1);
+      mounted.current = true;
+    }, [])
+  );
   const onScroll = useAnimatedScrollHandler((e) => {
     y.value = e.contentOffset.y;
   });
@@ -55,7 +78,7 @@ export function LargeTitleScreen({
 
   return (
     <View style={styles.fill}>
-      <Backdrop />
+      {glow}
       <Animated.ScrollView
         onScroll={onScroll}
         scrollEventThrottle={16}
@@ -64,12 +87,12 @@ export function LargeTitleScreen({
         // Clear the floating tab bar, which overlays the bottom of the scroll view.
         contentContainerStyle={{
           paddingTop: top,
-          paddingBottom: Math.max(insets.bottom, 12) + size.pill + 24,
+          paddingBottom: Math.max(insets.bottom, 12) + size.pill + 64,
         }}>
         <Animated.View style={[styles.titleRow, large]}>
           <View style={styles.titleText}>
             {eyebrow && (
-              <Text variant="footnote" color="label2" weight="600" upper>
+              <Text variant="caption2" color="label2" upper>
                 {eyebrow}
               </Text>
             )}
@@ -80,7 +103,7 @@ export function LargeTitleScreen({
           {trailing}
         </Animated.View>
         {accessory && <View style={styles.accessory}>{accessory}</View>}
-        {children}
+        <RevealPulse.Provider value={pulse}>{children}</RevealPulse.Provider>
       </Animated.ScrollView>
       <Animated.View
         pointerEvents="none"
@@ -96,6 +119,7 @@ export function LargeTitleScreen({
           },
           bar,
         ]}>
+        {glow}
         <Text variant="headline">{title}</Text>
       </Animated.View>
     </View>
@@ -119,8 +143,7 @@ export function InlineNavBar({ title, back, action }: InlineNavBarProps) {
         styles.inline,
         {
           paddingTop: top,
-          height: top + 44,
-          borderBottomColor: c.separator,
+          height: top + 52,
         },
       ]}>
       <Pressable
@@ -129,8 +152,9 @@ export function InlineNavBar({ title, back, action }: InlineNavBarProps) {
         hitSlop={8}
         onPress={() => (router.canGoBack() ? router.back() : router.replace(back.href))}
         style={styles.back}>
-        <ChevronLeft size={28} strokeWidth={2.4} color={c.tint} style={styles.backIcon} />
-        <Text color="tint">{back.label}</Text>
+        <View style={[styles.backDisc, { backgroundColor: c.bg2 }]}>
+          <ChevronLeft size={22} strokeWidth={2.6} color={c.label} />
+        </View>
       </Pressable>
       <Text variant="headline" align="center" numberOfLines={1} accessibilityRole="header">
         {title}
@@ -142,7 +166,9 @@ export function InlineNavBar({ title, back, action }: InlineNavBarProps) {
             hitSlop={8}
             onPress={action.onPress}
             style={styles.action}>
-            <Text color="tint">{action.label}</Text>
+            <Text color="tint" weight="700">
+              {action.label}
+            </Text>
           </Pressable>
         )}
       </View>
@@ -202,11 +228,11 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     justifyContent: 'space-between',
     paddingHorizontal: size.inset,
-    paddingTop: 3,
-    paddingBottom: 8,
+    paddingTop: 10,
+    paddingBottom: 16,
     gap: 12,
   },
-  titleText: { flex: 1 },
+  titleText: { flex: 1, gap: 4 },
   accessory: { paddingHorizontal: size.inset, paddingBottom: 16, gap: 12 },
   bar: {
     position: 'absolute',
@@ -216,14 +242,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderBottomWidth: StyleSheet.hairlineWidth,
+    overflow: 'hidden',
   },
   inline: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 8,
+    paddingHorizontal: 12,
   },
   back: { flex: 1, flexDirection: 'row', alignItems: 'center', minHeight: 44 },
-  backIcon: { marginRight: -2 },
+  backDisc: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   actionCol: { flex: 1, alignItems: 'flex-end' },
   action: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
 });

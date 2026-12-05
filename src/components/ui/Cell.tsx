@@ -51,11 +51,15 @@ export function Cell({
       {leading}
       <View style={[styles.content, centered && styles.centered]}>
         <View style={[styles.text, centered && styles.centered]}>
-          <Text color={titleColor} numberOfLines={1} align={centered ? 'center' : undefined}>
+          <Text
+            color={titleColor}
+            weight="600"
+            numberOfLines={1}
+            align={centered ? 'center' : undefined}>
             {title}
           </Text>
           {subtitle && (
-            <Text variant="subheadline" color="label2" numberOfLines={1}>
+            <Text variant="footnote" color="label2" numberOfLines={1}>
               {subtitle}
             </Text>
           )}

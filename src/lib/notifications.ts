@@ -1,6 +1,5 @@
 import type { CapturedNotification } from '../../modules/spendify-notifications';
 
-import { TODAY } from './seed';
 import type { Category, Expense } from './types';
 
 // Turns payment / order alerts into expenses. Pure, so it can be unit-tested without a device.
@@ -120,10 +119,7 @@ export function parseNotification(
   const fallback = brand ?? upi ?? 'UPI payment';
   const merchant = (merchantApp ?? (named ? tidy(named) : fallback)).slice(0, 28);
 
-  // Like manual entries, captured spends land on the mock data's "today", at the alert's time of day.
-  const posted = new Date(n.postedAt);
-  const at = new Date(TODAY);
-  at.setHours(posted.getHours(), posted.getMinutes(), posted.getSeconds());
+  const at = new Date(n.postedAt);
 
   const sms = source === 'sms';
   return {

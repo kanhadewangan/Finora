@@ -1,9 +1,7 @@
-import { CircleAlert, SearchX, type LucideIcon } from 'lucide-react-native';
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
-  useReducedMotion,
   useSharedValue,
   withRepeat,
   withTiming,
@@ -12,43 +10,43 @@ import Animated, {
 import { Button } from './Button';
 import { Text } from './Text';
 
-import { fadeUp, popIn } from '@/lib/motion';
+import { Mascot, type Mood } from '@/components/Mascot';
+import { Reveal } from '@/lib/gsap';
 import { useTheme } from '@/lib/ThemeProvider';
-import { size } from '@/lib/theme';
+import { radius, size } from '@/lib/theme';
 
 interface StateProps {
   title: string;
   message: string;
   action?: { label: string; onPress: () => void };
-  icon?: LucideIcon;
+  mood?: Mood;
 }
 
-export function EmptyState({ title, message, action, icon: Icon = SearchX }: StateProps) {
-  const { c } = useTheme();
-  const reduced = useReducedMotion();
+// Penny holds the empty and error states.
+export function EmptyState({ title, message, action, mood = 'ok' }: StateProps) {
   return (
     <View style={styles.state}>
-      <Animated.View entering={popIn(0.8, 300, 0, reduced)}>
-        <Icon size={40} strokeWidth={1.5} color={c.label2} />
-      </Animated.View>
-      <Animated.View entering={fadeUp(80, reduced)} style={styles.text}>
-        <Text variant="headline" align="center">
+      <Reveal>
+        <Mascot size={104} mood={mood} greet />
+      </Reveal>
+      <Reveal index={1} style={styles.text}>
+        <Text variant="title2" align="center">
           {title}
         </Text>
-        <Text variant="footnote" color="label2" align="center">
+        <Text variant="subheadline" color="label2" align="center">
           {message}
         </Text>
-      </Animated.View>
+      </Reveal>
       {action && (
-        <Animated.View entering={fadeUp(140, reduced)}>
-          <Button capsule variant="tinted" label={action.label} onPress={action.onPress} />
-        </Animated.View>
+        <Reveal index={2}>
+          <Button capsule variant="gray" label={action.label} onPress={action.onPress} />
+        </Reveal>
       )}
     </View>
   );
 }
 
-export const ErrorState = (props: StateProps) => <EmptyState icon={CircleAlert} {...props} />;
+export const ErrorState = (props: StateProps) => <EmptyState mood="worried" {...props} />;
 
 // --fill blocks shaped like letter-tile cells, pulsing 0.6 ↔ 1 every 900 ms.
 export function Skeleton({ rows }: { rows: number }) {
@@ -78,11 +76,11 @@ export function Skeleton({ rows }: { rows: number }) {
 }
 
 const styles = StyleSheet.create({
-  state: { alignItems: 'center', paddingVertical: 48, paddingHorizontal: 40, gap: 14 },
+  state: { alignItems: 'center', paddingVertical: 36, paddingHorizontal: 40, gap: 16 },
   text: { gap: 4, alignItems: 'center' },
-  group: { marginHorizontal: size.inset, borderRadius: 10, marginBottom: 22 },
-  row: { height: 60, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, gap: 12 },
-  tile: { width: 40, height: 40, borderRadius: 10 },
+  group: { marginHorizontal: size.inset, borderRadius: radius.group, marginBottom: 22 },
+  row: { height: 70, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, gap: 14 },
+  tile: { width: 44, height: 44, borderRadius: 22 },
   lines: { flex: 1, gap: 6 },
   line: { height: 12, borderRadius: 4 },
   thin: { height: 10 },

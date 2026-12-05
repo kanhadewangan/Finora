@@ -1,15 +1,8 @@
-import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, {
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withDelay,
-  withTiming,
-} from 'react-native-reanimated';
+import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 
 import { formatINR } from '@/lib/format';
-import { dur, ease } from '@/lib/motion';
+import { useMV, useTimeline } from '@/lib/gsap';
 import { useTheme } from '@/lib/ThemeProvider';
 import { categoryColor } from '@/lib/theme';
 import { categoryLabel, type Category } from '@/lib/types';
@@ -20,14 +13,12 @@ interface StackedBarProps {
 
 function Segment({ category, value, index }: { category: Category; value: number; index: number }) {
   const { c } = useTheme();
-  const reduced = useReducedMotion();
-  const grow = useSharedValue(reduced ? 1 : 0);
-  useEffect(() => {
-    grow.value = reduced
-      ? 1
-      : withDelay(index * 60, withTiming(1, { duration: dur.slow, easing: ease }));
-  }, [grow, index, reduced]);
-  const style = useAnimatedStyle(() => ({ transform: [{ scaleX: grow.value }] }));
+  const grow = useMV(0);
+  useTimeline(
+    (tl) => tl.to(grow, { v: 1, duration: 0.7, ease: 'back.out(1.6)', delay: 0.25 + index * 0.08 }),
+    []
+  );
+  const style = useAnimatedStyle(() => ({ transform: [{ scaleY: grow.sv.value }] }));
   return (
     <Animated.View
       style={[
@@ -39,6 +30,7 @@ function Segment({ category, value, index }: { category: Category; value: number
   );
 }
 
+// Category split as a row of rounded blocks, each popping up in turn.
 export function StackedBar({ segments }: StackedBarProps) {
   const total = segments.reduce((t, s) => t + s.value, 0);
   const label = segments
@@ -57,6 +49,6 @@ export function StackedBar({ segments }: StackedBarProps) {
 }
 
 const styles = StyleSheet.create({
-  bar: { height: 12, flexDirection: 'row', gap: 2, borderRadius: 6, overflow: 'hidden' },
-  segment: { flexBasis: 0, height: 12, transformOrigin: 'left' },
+  bar: { height: 28, flexDirection: 'row', gap: 4 },
+  segment: { flexBasis: 0, minWidth: 10, height: 28, borderRadius: 9, transformOrigin: 'bottom' },
 });

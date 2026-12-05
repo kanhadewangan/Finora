@@ -45,7 +45,7 @@ export const onNotification = (listener: () => void) =>
 
 export const hasSmsAccess = () => native?.hasSmsAccess() ?? false;
 
-// Shows Android's "Allow Spendify to view SMS messages?" prompt. Resolves to whether it was granted.
+// Shows Android's "Allow Finora to view SMS messages?" prompt. Resolves to whether it was granted.
 export async function requestSmsAccess() {
   if (!native) return false;
   const result = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.READ_SMS);

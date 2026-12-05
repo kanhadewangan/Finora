@@ -30,7 +30,8 @@ export function Text({
       style={[
         type[variant],
         { color: c[color] },
-        weight && { fontWeight: weight },
+        // Display faces carry their weight in the family name.
+        weight && !('fontFamily' in type[variant]) && { fontWeight: weight },
         align && { textAlign: align },
         upper && { textTransform: 'uppercase' },
         tabular && { fontVariant: ['tabular-nums'] },

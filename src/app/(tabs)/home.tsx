@@ -1,35 +1,63 @@
 import { Link, useRouter } from 'expo-router';
-import { useMemo } from 'react';
+import { ArrowDown, ArrowUp } from 'lucide-react-native';
+import { useEffect, useMemo, useRef } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ExpenseCell } from '@/components/ExpenseCell';
-import { StatsRow } from '@/components/StatsRow';
-import { TodayCard } from '@/components/TodayCard';
+import { Mascot, moodFor, type MascotHandle, type Mood } from '@/components/Mascot';
 import {
+  Amount,
+  Card,
   CircleButton,
   EmptyState,
   InsetGroup,
   LargeTitleScreen,
+  ProgressBar,
   StackedBar,
   Text,
 } from '@/components/ui';
 import { formatINR, formatLongDay } from '@/lib/format';
-import { TODAY } from '@/lib/seed';
+import { Reveal } from '@/lib/gsap';
 import { statsSummary, todaySummary } from '@/lib/selectors';
 import { useStore } from '@/lib/store';
 import { useTheme } from '@/lib/ThemeProvider';
-import { categoryColor } from '@/lib/theme';
+import { categoryColor, radius, size } from '@/lib/theme';
 import { categoryLabel } from '@/lib/types';
 
 function SeeAll({ href, label }: { href: '/insights' | '/expenses'; label: string }) {
   return (
     <Link href={href} asChild>
       <Pressable accessibilityRole="link" accessibilityLabel={label} hitSlop={12}>
-        <Text variant="footnote" color="tint">
-          See All
+        <Text variant="footnote" weight="700" color="tint">
+          See all
         </Text>
       </Pressable>
     </Link>
+  );
+}
+
+// What Penny says under the total, by mood.
+const line = (mood: Mood, left: number) =>
+  mood === 'over'
+    ? `${formatINR(-left)} over today’s limit.`
+    : mood === 'worried'
+      ? `Careful, only ${formatINR(left)} left.`
+      : mood === 'ok'
+        ? `Past halfway. ${formatINR(left)} left.`
+        : `Nice pace. ${formatINR(left)} left.`;
+
+function Stat({ label, value, count }: { label: string; value: number; count?: boolean }) {
+  const { c } = useTheme();
+  return (
+    <View
+      accessible
+      accessibilityLabel={`${label}: ${count ? value : formatINR(value)}`}
+      style={[styles.stat, { backgroundColor: c.bg2, borderColor: c.border }]}>
+      <Text variant="caption2" color="label2" upper>
+        {label}
+      </Text>
+      {count ? <Text variant="title2">{value}</Text> : <Amount value={value} size="md" animate />}
+    </View>
   );
 }
 
@@ -38,64 +66,141 @@ export default function Home() {
   const router = useRouter();
   const expenses = useStore((s) => s.expenses);
   const initials = useStore((s) => s.settings.profile.initials);
-  const dailyLimit = useStore((s) => s.settings.dailyLimit);
+  const limit = useStore((s) => s.settings.dailyLimit);
   const t = useMemo(() => todaySummary(expenses), [expenses]);
   const stats = useMemo(() => statsSummary(expenses), [expenses]);
 
+  const used = limit ? t.total / limit : 0;
+  const left = limit - t.total;
+  const mood = moodFor(used);
+  const up = (t.deltaPct ?? 0) >= 0;
+  const Arrow = up ? ArrowUp : ArrowDown;
+
+  // Penny hops whenever today's total changes: a coin flip normally, a shake near the limit.
+  const penny = useRef<MascotHandle>(null);
+  const lastTotal = useRef(t.total);
+  useEffect(() => {
+    if (lastTotal.current === t.total) return;
+    lastTotal.current = t.total;
+    penny.current?.hop(mood === 'worried' || mood === 'over');
+  }, [t.total, mood]);
+
   return (
     <LargeTitleScreen
-      eyebrow={formatLongDay(TODAY)}
+      eyebrow={formatLongDay(new Date())}
       title="Today"
       trailing={
         <CircleButton
           accessibilityRole="link"
           accessibilityLabel="Settings and profile"
-          background="tint"
-          size={40}
+          background="bg2"
+          size={44}
           onPress={() => router.navigate('/settings')}>
-          <Text variant="subheadline" weight="600" color="onTint">
+          <Text variant="subheadline" weight="700">
             {initials}
           </Text>
         </CircleButton>
       }>
-      <TodayCard t={t} limit={dailyLimit} />
-      <StatsRow
-        weeklyTotal={stats.weeklyTotal}
-        monthlyTotal={stats.monthlyTotal}
-        avgDaily={stats.avgDaily}
-        transactionCount={stats.transactionCount}
-      />
+      <Reveal style={styles.heroWrap}>
+        <Card tone="glow" style={styles.hero}>
+          <Text variant="caption2" color="onNightSoft" upper>
+            Spent today
+          </Text>
+          <View style={styles.amount}>
+            <Amount value={t.total} size="xl" color="onNight" animate />
+          </View>
+          {t.deltaPct !== null && (
+            <View
+              accessible
+              accessibilityLabel={`${up ? 'Up' : 'Down'} ${Math.abs(t.deltaPct)}% from ${formatINR(t.yesterday)} yesterday`}
+              style={styles.delta}>
+              <View style={[styles.badge, { backgroundColor: c.onNightFaint }]}>
+                <Arrow size={13} strokeWidth={3} color={c.brandHi} />
+                <Text variant="footnote" weight="700" color="onNight" tabular>
+                  {Math.abs(t.deltaPct)}%
+                </Text>
+              </View>
+              <Text variant="footnote" weight="600" color="onNightSoft" tabular>
+                vs {formatINR(t.yesterday)} yesterday
+              </Text>
+            </View>
+          )}
+          {limit > 0 && (
+            <Pressable
+              accessibilityRole="link"
+              accessibilityHint="Opens your daily budget"
+              onPress={() => router.navigate('/budget')}
+              style={styles.limit}>
+              <Text variant="headline" color="onNight">
+                {line(mood, left)}
+              </Text>
+              <ProgressBar
+                value={used}
+                color={mood === 'over' ? 'red' : 'onNight'}
+                track="onNightFaint"
+                accessibilityLabel={`${Math.round(used * 100)}% of ${formatINR(limit)} daily limit`}
+              />
+              <Text variant="footnote" weight="600" color="onNightSoft" tabular>
+                {Math.round(used * 100)}% of {formatINR(limit)} daily limit
+              </Text>
+            </Pressable>
+          )}
+        </Card>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Penny, your spending buddy"
+          onPress={() => {
+            penny.current?.hop();
+            penny.current?.wave();
+          }}
+          style={styles.penny}>
+          <Mascot ref={penny} size={116} mood={mood} greet shadow={false} />
+        </Pressable>
+      </Reveal>
+
+      <Reveal index={1} style={styles.stats}>
+        <Stat label="This week" value={stats.weeklyTotal} />
+        <Stat label="This month" value={stats.monthlyTotal} />
+        <Stat label="Daily average" value={stats.avgDaily} />
+        <Stat label="Transactions" value={stats.transactionCount} count />
+      </Reveal>
 
       {t.split.length > 0 ? (
         <>
-          <InsetGroup
-            header="By Category"
-            headerTrailing={<SeeAll href="/insights" label="See all categories" />}>
-            <View key="split" style={styles.split}>
-              <StackedBar segments={t.split} />
-              <View style={styles.legend}>
-                {t.split.slice(0, 4).map((s) => (
-                  <View key={s.category} style={styles.legendItem}>
-                    <View style={[styles.dot, { backgroundColor: c[categoryColor[s.category]] }]} />
-                    <Text variant="subheadline" style={styles.legendName} numberOfLines={1}>
-                      {categoryLabel[s.category]}
-                    </Text>
-                    <Text variant="subheadline" color="label2" tabular>
-                      {formatINR(s.value)}
-                    </Text>
-                  </View>
-                ))}
+          <Reveal index={2}>
+            <InsetGroup
+              header="By category"
+              headerTrailing={<SeeAll href="/insights" label="See all categories" />}>
+              <View key="split" style={styles.split}>
+                <StackedBar segments={t.split} />
+                <View style={styles.legend}>
+                  {t.split.slice(0, 4).map((s) => (
+                    <View key={s.category} style={styles.legendItem}>
+                      <View
+                        style={[styles.dot, { backgroundColor: c[categoryColor[s.category]] }]}
+                      />
+                      <Text variant="subheadline" style={styles.legendName} numberOfLines={1}>
+                        {categoryLabel[s.category]}
+                      </Text>
+                      <Text variant="subheadline" weight="700" tabular>
+                        {formatINR(s.value)}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
               </View>
-            </View>
-          </InsetGroup>
-          <InsetGroup
-            header="Recent"
-            headerTrailing={<SeeAll href="/expenses" label="See all expenses" />}
-            animated>
-            {t.recent.map((e) => (
-              <ExpenseCell key={e.id} expense={e} />
-            ))}
-          </InsetGroup>
+            </InsetGroup>
+          </Reveal>
+          <Reveal index={3}>
+            <InsetGroup
+              header="Recent"
+              headerTrailing={<SeeAll href="/expenses" label="See all expenses" />}
+              animated>
+              {t.recent.map((e) => (
+                <ExpenseCell key={e.id} expense={e} />
+              ))}
+            </InsetGroup>
+          </Reveal>
         </>
       ) : (
         <EmptyState
@@ -109,9 +214,40 @@ export default function Home() {
 }
 
 const styles = StyleSheet.create({
+  // Room above the card for Penny, who stands on its top edge.
+  heroWrap: { marginHorizontal: size.inset, marginTop: 34, marginBottom: 12 },
+  hero: { padding: 22, paddingTop: 24 },
+  penny: { position: 'absolute', right: 10, top: -62 },
+  amount: { marginTop: 6, paddingRight: 96 },
+  delta: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8 },
+  badge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    height: 26,
+    paddingHorizontal: 10,
+    borderRadius: 13,
+  },
+  limit: { gap: 10, marginTop: 26 },
+  stats: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+    marginHorizontal: size.inset,
+    marginBottom: 28,
+  },
+  stat: {
+    flexBasis: '46%',
+    flexGrow: 1,
+    borderRadius: radius.group,
+    borderCurve: 'continuous',
+    borderWidth: 1,
+    padding: 18,
+    gap: 6,
+  },
   split: { padding: 18, gap: 18 },
   legend: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 12, columnGap: 18 },
   legendItem: { width: '46%', flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  dot: { width: 9, height: 9, borderRadius: 4.5 },
+  dot: { width: 10, height: 10, borderRadius: 5 },
   legendName: { flex: 1 },
 });

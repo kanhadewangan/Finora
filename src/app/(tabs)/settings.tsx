@@ -1,6 +1,5 @@
 import {
   BellRing,
-  ChevronRight,
   CircleQuestionMark,
   CloudUpload,
   FlaskConical,
@@ -13,15 +12,17 @@ import {
   SunMoon,
   type LucideIcon,
 } from 'lucide-react-native';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Linking, Platform, StyleSheet, View } from 'react-native';
 
+import { Mascot, moodFor, type MascotHandle } from '@/components/Mascot';
 import {
   Alert,
+  Card,
   Cell,
   InsetGroup,
   LargeTitleScreen,
-  PressableHighlight,
+  PressableScale,
   SymbolTile,
   Switch,
   Text,
@@ -29,11 +30,13 @@ import {
 } from '@/components/ui';
 import { exportCSV } from '@/lib/csv';
 import { formatINR } from '@/lib/format';
+import { Reveal } from '@/lib/gsap';
+import { onDay, sum } from '@/lib/selectors';
 import { useStore } from '@/lib/store';
 import { useTheme } from '@/lib/ThemeProvider';
 import { useSession } from '@/lib/useBackup';
 import { simulateBankSms } from '@/lib/useNotificationIngest';
-import { radius, size, type ColorToken } from '@/lib/theme';
+import { size, type ColorToken } from '@/lib/theme';
 import { CATEGORIES, type ThemeSetting } from '@/lib/types';
 
 import * as Notifications from '../../../modules/spendify-notifications';
@@ -47,7 +50,20 @@ const THEME_LABEL: Record<ThemeSetting, string> = {
   dark: 'Dark',
   light: 'Light',
 };
-const LIMITS = [2000, 3000, 5000];
+
+// One at-a-glance figure on the lit profile card.
+function Glance({ label, value }: { label: string; value: string }) {
+  return (
+    <View accessible accessibilityLabel={`${label}: ${value}`} style={styles.glance}>
+      <Text variant="caption2" color="onNightSoft" upper numberOfLines={1}>
+        {label}
+      </Text>
+      <Text variant="headline" color="onNight" tabular numberOfLines={1}>
+        {value}
+      </Text>
+    </View>
+  );
+}
 
 interface Sheet {
   title: string;
@@ -68,6 +84,11 @@ export default function Settings() {
   };
   const device = Platform.OS === 'ios' ? 'iPhone' : 'device';
   const session = useSession();
+  const penny = useRef<MascotHandle>(null);
+  // Same mood as the tab-bar buddy: today's spend against the daily limit.
+  const mood = moodFor(
+    settings.dailyLimit ? sum(onDay(expenses, new Date())) / settings.dailyLimit : 0
+  );
 
   // Bank SMS: ask for READ_SMS. Android only lets the user revoke it in system settings.
   const openAppSettings = { label: 'Open Settings', onPress: () => Linking.openSettings() };
@@ -76,7 +97,7 @@ export default function Settings() {
       return setSheet({
         title: 'SMS Access',
         message:
-          'Spendify reads bank SMS that mention a rupee amount, on this phone only. To stop, remove the SMS permission in Android settings.',
+          'Finora reads bank SMS that mention a rupee amount, on this phone only. To stop, remove the SMS permission in Android settings.',
         actions: [openAppSettings, { label: 'Cancel', role: 'cancel' }],
       });
     }
@@ -93,184 +114,192 @@ export default function Settings() {
 
   return (
     <LargeTitleScreen title="Settings">
-      <InsetGroup>
-        <PressableHighlight
-          key="profile"
+      <Reveal style={styles.heroWrap}>
+        <PressableScale
           accessibilityRole="button"
           accessibilityLabel={`${settings.profile.name}, local profile`}
-          onPress={() =>
+          scaleTo={0.98}
+          onPress={() => {
+            penny.current?.hop();
             setSheet({
               title: 'Local Profile',
-              message: `Spendify doesn’t need an account. Your profile and expenses live only on this ${device}.`,
+              message: `Finora doesn’t need an account. Your profile and expenses live only on this ${device}.`,
               actions: [{ label: 'OK', role: 'cancel' }],
-            })
-          }>
-          <View style={styles.profile}>
-            <View style={[styles.avatar, { backgroundColor: c.tint }]}>
-              <Text variant="title2" weight="600" color="onTint">
-                {settings.profile.initials}
-              </Text>
+            });
+          }}>
+          <Card tone="glow" style={styles.hero}>
+            <View style={styles.profile}>
+              <View style={[styles.avatar, { backgroundColor: c.brand }]}>
+                <Text variant="title2" color="onBrand">
+                  {settings.profile.initials}
+                </Text>
+              </View>
+              <View style={styles.profileText}>
+                <Text variant="title2" color="onNight" numberOfLines={2}>
+                  {settings.profile.name}
+                </Text>
+                <Text variant="footnote" weight="600" color="onNightSoft">
+                  Local profile · No account needed
+                </Text>
+              </View>
             </View>
-            <View style={styles.profileText}>
-              <Text style={styles.name}>{settings.profile.name}</Text>
-              <Text variant="footnote" color="label2">
-                Local profile · No account needed
-              </Text>
+            <View style={[styles.glances, { borderTopColor: c.onNightFaint }]}>
+              <Glance label="Alerts" value={settings.notificationAccess ? 'On' : 'Off'} />
+              <View style={[styles.rule, { backgroundColor: c.onNightFaint }]} />
+              <Glance label="Daily limit" value={formatINR(settings.dailyLimit)} />
+              <View style={[styles.rule, { backgroundColor: c.onNightFaint }]} />
+              <Glance label="Backup" value={session ? 'On' : 'Off'} />
             </View>
-            <ChevronRight size={18} strokeWidth={2.5} color={c.chevron} />
-          </View>
-        </PressableHighlight>
-      </InsetGroup>
-
-      <InsetGroup
-        header="Tracking"
-        footer="When a bank SMS and an app alert describe the same payment, Spendify keeps one entry.">
-        <Cell
-          key="access"
-          leading={tile(BellRing, 'red')}
-          leadingSize={size.icon}
-          title="Notification Access"
-          value={settings.notificationAccess ? 'On' : 'Off'}
-          chevron
-          // Android grants this in system settings; elsewhere it stays the onboarding prompt.
-          {...(Notifications.isSupported
-            ? { onPress: Notifications.openAccessSettings }
-            : { href: '/onboarding' as const })}
-        />
-        {Notifications.isSupported && (
-          <Cell
-            key="sms"
-            leading={tile(MessageSquareText, 'tint')}
-            leadingSize={size.icon}
-            title="SMS Access"
-            value={settings.smsAccess ? 'On' : 'Off'}
-            chevron
-            onPress={toggleSms}
-          />
-        )}
-        {__DEV__ && (
-          <Cell
-            key="simulate-sms"
-            leading={tile(FlaskConical, 'gray')}
-            leadingSize={size.icon}
-            title="Simulate Bank SMS (dev)"
-            titleColor="tint"
-            onPress={simulateBankSms}
-          />
-        )}
-        <Cell
-          key="limits"
-          leading={tile(Gauge, 'orange')}
-          leadingSize={size.icon}
-          title="Spending Limits"
-          value={`${formatINR(settings.dailyLimit)} / day`}
-          chevron
-          onPress={() =>
-            setSheet({
-              title: 'Daily Spending Limit',
-              message: 'Spendify warns you when today’s total passes this amount.',
-              actions: [
-                ...LIMITS.map((limit) => ({
-                  label: formatINR(limit),
-                  onPress: () => updateSettings({ dailyLimit: limit }),
-                })),
-                { label: 'Cancel', role: 'cancel' as const },
-              ],
-            })
-          }
-        />
-        <Cell
-          key="categories"
-          leading={tile(LayoutGrid, 'blue')}
-          leadingSize={size.icon}
-          title="Categories"
-          value={String(CATEGORIES.length)}
-          chevron
-          href="/insights"
-        />
-        <Cell
-          key="merge"
-          leading={tile(Merge, 'purple')}
-          leadingSize={size.icon}
-          title="Merge duplicate alerts"
-          trailing={
-            <Switch
-              label="Merge duplicate alerts"
-              checked={settings.mergeDuplicates}
-              onChange={(v) => updateSettings({ mergeDuplicates: v })}
-            />
-          }
-        />
-      </InsetGroup>
-
-      <InsetGroup header="App">
-        <Cell
-          key="appearance"
-          leading={tile(SunMoon, 'indigo')}
-          leadingSize={size.icon}
-          title="Appearance"
-          value={THEME_LABEL[settings.theme]}
-          chevron
-          onPress={() =>
-            setSheet({
-              title: 'Appearance',
-              actions: [
-                ...(['light', 'dark', 'system'] as ThemeSetting[]).map((theme) => ({
-                  label: `${THEME_LABEL[theme]}${settings.theme === theme ? ' ✓' : ''}`,
-                  onPress: () => updateSettings({ theme }),
-                })),
-                { label: 'Cancel', role: 'cancel' as const },
-              ],
-            })
-          }
-        />
-        <Cell
-          key="backup"
-          leading={tile(CloudUpload, 'blue')}
-          leadingSize={size.icon}
-          title="Backup & Sync"
-          value={session ? 'On' : 'Off'}
-          chevron
-          href="/backup"
-        />
-        <Cell
-          key="export"
-          leading={tile(Share, 'gray')}
-          leadingSize={size.icon}
-          title="Export Data"
-          value="CSV"
-          chevron
-          onPress={() => exportCSV(expenses)}
-        />
-        <Cell
-          key="help"
-          leading={tile(CircleQuestionMark, 'cyan')}
-          leadingSize={size.icon}
-          title="Help & Support"
-          chevron
-          onPress={() =>
-            setSheet({
-              title: 'Help & Support',
-              message:
-                'Spendify logs expenses from order and payment notifications. Turn on Notification Access, then spend as usual — totals update on their own.',
-              actions: [{ label: 'OK', role: 'cancel' }],
-            })
-          }
-        />
-      </InsetGroup>
-
-      <View style={[styles.privacy, { backgroundColor: c.bg2 }]}>
-        {tile(ShieldCheck, 'tint')}
-        <View style={styles.privacyText}>
-          <Text variant="subheadline" weight="600">
-            {session ? 'Your backup is private to you' : `Your data stays on this ${device}`}
-          </Text>
-          <Text variant="footnote" color="label2">
-            Notifications are read and parsed on-device and never uploaded. Backup is optional and
-            stores only your expenses. No tracking — export or delete your data at any time.
-          </Text>
+          </Card>
+        </PressableScale>
+        <View pointerEvents="none" style={styles.penny}>
+          <Mascot ref={penny} size={92} mood={mood} greet shadow={false} />
         </View>
-      </View>
+      </Reveal>
+
+      <Reveal index={1}>
+        <InsetGroup
+          header="Tracking"
+          footer="When a bank SMS and an app alert describe the same payment, Finora keeps one entry.">
+          <Cell
+            key="access"
+            leading={tile(BellRing, 'red')}
+            leadingSize={size.icon}
+            title="Notification Access"
+            value={settings.notificationAccess ? 'On' : 'Off'}
+            chevron
+            // Android grants this in system settings; elsewhere it stays the onboarding prompt.
+            {...(Notifications.isSupported
+              ? { onPress: Notifications.openAccessSettings }
+              : { href: '/onboarding' as const })}
+          />
+          {Notifications.isSupported && (
+            <Cell
+              key="sms"
+              leading={tile(MessageSquareText, 'brand')}
+              leadingSize={size.icon}
+              title="SMS Access"
+              value={settings.smsAccess ? 'On' : 'Off'}
+              chevron
+              onPress={toggleSms}
+            />
+          )}
+          {__DEV__ && (
+            <Cell
+              key="simulate-sms"
+              leading={tile(FlaskConical, 'gray')}
+              leadingSize={size.icon}
+              title="Simulate Bank SMS (dev)"
+              titleColor="tint"
+              onPress={simulateBankSms}
+            />
+          )}
+          <Cell
+            key="limits"
+            leading={tile(Gauge, 'orange')}
+            leadingSize={size.icon}
+            title="Spending Limits"
+            value={`${formatINR(settings.dailyLimit)} / day`}
+            chevron
+            href="/budget"
+          />
+          <Cell
+            key="categories"
+            leading={tile(LayoutGrid, 'blue')}
+            leadingSize={size.icon}
+            title="Categories"
+            value={String(CATEGORIES.length)}
+            chevron
+            href="/insights"
+          />
+          <Cell
+            key="merge"
+            leading={tile(Merge, 'pink')}
+            leadingSize={size.icon}
+            title="Merge duplicate alerts"
+            trailing={
+              <Switch
+                label="Merge duplicate alerts"
+                checked={settings.mergeDuplicates}
+                onChange={(v) => updateSettings({ mergeDuplicates: v })}
+              />
+            }
+          />
+        </InsetGroup>
+      </Reveal>
+
+      <Reveal index={2}>
+        <InsetGroup header="App">
+          <Cell
+            key="appearance"
+            leading={tile(SunMoon, 'yellow')}
+            leadingSize={size.icon}
+            title="Appearance"
+            value={THEME_LABEL[settings.theme]}
+            chevron
+            onPress={() =>
+              setSheet({
+                title: 'Appearance',
+                actions: [
+                  ...(['light', 'dark', 'system'] as ThemeSetting[]).map((theme) => ({
+                    label: `${THEME_LABEL[theme]}${settings.theme === theme ? ' ✓' : ''}`,
+                    onPress: () => updateSettings({ theme }),
+                  })),
+                  { label: 'Cancel', role: 'cancel' as const },
+                ],
+              })
+            }
+          />
+          <Cell
+            key="backup"
+            leading={tile(CloudUpload, 'blue')}
+            leadingSize={size.icon}
+            title="Backup & Sync"
+            value={session ? 'On' : 'Off'}
+            chevron
+            href="/backup"
+          />
+          <Cell
+            key="export"
+            leading={tile(Share, 'gray')}
+            leadingSize={size.icon}
+            title="Export Data"
+            value="CSV"
+            chevron
+            onPress={() => exportCSV(expenses)}
+          />
+          <Cell
+            key="help"
+            leading={tile(CircleQuestionMark, 'cyan')}
+            leadingSize={size.icon}
+            title="Help & Support"
+            chevron
+            onPress={() =>
+              setSheet({
+                title: 'Help & Support',
+                message:
+                  'Finora logs expenses from order and payment notifications. Turn on Notification Access, then spend as usual — totals update on their own.',
+                actions: [{ label: 'OK', role: 'cancel' }],
+              })
+            }
+          />
+        </InsetGroup>
+      </Reveal>
+
+      <Reveal index={3}>
+        <Card style={styles.privacy}>
+          <View style={[styles.shield, { backgroundColor: c.brand }]}>
+            <ShieldCheck size={24} strokeWidth={2.25} color={c.onBrand} />
+          </View>
+          <Text variant="title2" accessibilityRole="header">
+            {session ? 'Your backup is private to you.' : `Your data stays on this ${device}.`}
+          </Text>
+          <Text variant="subheadline" color="label2">
+            Notifications are read and parsed on-device and never uploaded. Backup is optional and
+            stores only your expenses. No tracking. Export or delete your data at any time.
+          </Text>
+        </Card>
+      </Reveal>
 
       <Alert
         visible={sheetOpen}
@@ -284,13 +313,11 @@ export default function Settings() {
 }
 
 const styles = StyleSheet.create({
-  profile: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: size.inset,
-    paddingVertical: 12,
-  },
+  // Room above the card for Penny, who stands on its top edge.
+  heroWrap: { marginHorizontal: size.inset, marginTop: 46, marginBottom: 28 },
+  hero: { padding: 20, paddingTop: 30, gap: 18 },
+  penny: { position: 'absolute', right: 14, top: -68 },
+  profile: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   avatar: {
     width: 56,
     height: 56,
@@ -299,14 +326,22 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   profileText: { flex: 1, gap: 2 },
-  name: { fontSize: 20, lineHeight: 25, fontWeight: '500', letterSpacing: 0.38 },
-  privacy: {
-    marginHorizontal: size.inset,
-    borderRadius: radius.group,
-    padding: 16,
+  glances: {
     flexDirection: 'row',
-    gap: 12,
-    alignItems: 'flex-start',
+    alignItems: 'center',
+    gap: 14,
+    paddingTop: 16,
+    borderTopWidth: 1,
   },
-  privacyText: { flex: 1, gap: 4 },
+  glance: { flex: 1, gap: 3 },
+  rule: { width: 1, height: 30 },
+  privacy: { marginHorizontal: size.inset, padding: 22, gap: 10 },
+  shield: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 4,
+  },
 });

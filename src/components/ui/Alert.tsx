@@ -94,7 +94,7 @@ export function Alert({ visible, title, message, actions, onDismiss }: AlertProp
               {title}
             </Text>
             {message && (
-              <Text variant="footnote" align="center">
+              <Text variant="footnote" color="label2" align="center">
                 {message}
               </Text>
             )}
@@ -136,11 +136,11 @@ export function Alert({ visible, title, message, actions, onDismiss }: AlertProp
 
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  dialog: { width: 270, borderRadius: 14, overflow: 'hidden' },
-  body: { paddingTop: 19, paddingBottom: 18, paddingHorizontal: 16, gap: 4 },
+  dialog: { width: 290, borderRadius: 26, borderCurve: 'continuous', overflow: 'hidden' },
+  body: { paddingTop: 24, paddingBottom: 20, paddingHorizontal: 20, gap: 6 },
   actions: {},
   actionsRow: { flexDirection: 'row' },
-  action: { height: 44, alignItems: 'center', justifyContent: 'center' },
+  action: { height: 52, alignItems: 'center', justifyContent: 'center' },
   actionHalf: { flex: 1 },
   hRule: { height: StyleSheet.hairlineWidth, alignSelf: 'stretch' },
   vRule: { width: StyleSheet.hairlineWidth, alignSelf: 'stretch' },

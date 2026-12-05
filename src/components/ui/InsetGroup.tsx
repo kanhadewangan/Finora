@@ -41,7 +41,7 @@ export function InsetGroup({
       {(header || headerTrailing) && (
         <View style={styles.header}>
           {header ? (
-            <Text variant="footnote" color="label2" upper accessibilityRole="header">
+            <Text variant="caption2" color="label2" upper accessibilityRole="header">
               {header}
             </Text>
           ) : (
@@ -56,7 +56,7 @@ export function InsetGroup({
           )}
         </View>
       )}
-      <View role="list" style={[styles.group, { backgroundColor: c.bg2 }]}>
+      <View role="list" style={[styles.group, { backgroundColor: c.bg2, borderColor: c.border }]}>
         {rows.map((row, i) =>
           animated ? (
             <Animated.View
@@ -84,20 +84,22 @@ export function InsetGroup({
 }
 
 const styles = StyleSheet.create({
-  section: { marginBottom: 22 },
+  section: { marginBottom: 26 },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-end',
     paddingLeft: size.headerInset,
     paddingRight: size.headerInset,
-    paddingBottom: 7,
-    minHeight: 25,
+    paddingBottom: 10,
+    minHeight: 26,
   },
   group: {
     marginHorizontal: size.inset,
     borderRadius: radius.group,
+    borderCurve: 'continuous',
+    borderWidth: 1,
     overflow: 'hidden',
   },
-  footer: { paddingHorizontal: size.headerInset, paddingTop: 7 },
+  footer: { paddingHorizontal: size.headerInset, paddingTop: 10 },
 });

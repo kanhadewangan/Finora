@@ -1,11 +1,12 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import type { ReactNode } from 'react';
-import { type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 
 import { PressableScale } from './Pressables';
 import { Text } from './Text';
 
 import { useTheme } from '@/lib/ThemeProvider';
-import { radius, size as sizes, type ColorToken } from '@/lib/theme';
+import { size as sizes, withAlpha, type ColorToken } from '@/lib/theme';
 
 type Variant = 'filled' | 'tinted' | 'gray' | 'plain' | 'destructive';
 
@@ -21,7 +22,7 @@ interface ButtonProps {
 }
 
 const look: Record<Variant, { bg?: ColorToken; fg: ColorToken }> = {
-  filled: { bg: 'tint', fg: 'onTint' },
+  filled: { bg: 'brand', fg: 'onBrand' },
   tinted: { bg: 'tintSoft', fg: 'tint' },
   gray: { bg: 'fill2', fg: 'label' },
   plain: { fg: 'tint' },
@@ -52,7 +53,7 @@ export function Button({
         {
           height,
           minWidth: 48,
-          borderRadius: capsule ? height / 2 : radius.button,
+          borderRadius: height / 2,
           paddingHorizontal: capsule ? 18 : 22,
           backgroundColor: bg ? c[bg] : 'transparent',
           flexDirection: 'row',
@@ -60,10 +61,21 @@ export function Button({
           alignItems: 'center',
           justifyContent: 'center',
         },
+        variant === 'filled' && { boxShadow: `0px 10px 28px ${withAlpha(c.brand, 0.35)}` },
         style,
       ]}>
+      {variant === 'filled' && (
+        // Lit from the right, like the glow behind it.
+        <LinearGradient
+          colors={[c.brandDeep, c.brand, c.brandHi]}
+          locations={[0, 0.55, 1]}
+          start={{ x: 0, y: 0.5 }}
+          end={{ x: 1, y: 0.5 }}
+          style={[StyleSheet.absoluteFill, { borderRadius: height / 2 }]}
+        />
+      )}
       {icon}
-      <Text variant={capsule ? 'subheadline' : 'headline'} weight="600" color={fg}>
+      <Text variant={capsule ? 'subheadline' : 'headline'} weight="700" color={fg}>
         {label}
       </Text>
     </PressableScale>
