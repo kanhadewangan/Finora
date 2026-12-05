@@ -1,5 +1,6 @@
-// Self-check for forecast math: `bun src/lib/forecast.check.ts`
+// Self-checks for pure logic (forecast, stats, date fix, parser): `bun src/lib/checks.ts`
 import { monthForecast, upcomingSales } from './forecast';
+import { parseNotification } from './notifications';
 import { redateDemoDay } from './redate';
 import { statsSummary } from './selectors';
 import type { Expense } from './types';
@@ -75,3 +76,11 @@ const fixed = redateDemoDay(
 assert.deepEqual(fixed.map((x) => Date.parse(x.at)), [nov, nov, Date.parse(demo({}).at), Date.parse(e('2026-12-01T10:00', 5).at)]);
 assert.deepEqual(fixed.map((x) => x.updatedAt), [1, 1, undefined, undefined]);
 console.log('redate ok');
+
+// Parser: "successful" after the payee is not part of the merchant name.
+const myntra = parseNotification(
+  { key: 'k', packageName: 'com.android.shell', appName: 'Shell', title: 'UPI payment', text: 'Payment of ₹1,299 to Myntra successful', postedAt: 1 },
+  'notification'
+);
+assert.equal(myntra?.merchant, 'Myntra');
+console.log('parser ok');

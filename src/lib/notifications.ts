@@ -17,7 +17,7 @@ const IGNORE =
   /\b(credited (?:to|in|into|with)\b|received|refund(?:ed)?|cashback|otp|one time password|collect request|requested|request(?:ing)? (?:money|payment)|reminder|due|failed|declined|reversed|offer|win|save up to)\b/i;
 
 const MERCHANT =
-  /\b(?:paid to|sent to|payment to|trf to|to|at|towards)\s+([A-Za-z0-9&.'-]+(?:\s+[A-Za-z0-9&.'-]+){0,3}?)(?=\s+(?:on|via|using|from|for|ref|refno|upi|txn|is|has|was|of|a\/c)\b|[.,!(]|$)/i;
+  /\b(?:paid to|sent to|payment to|trf to|to|at|towards)\s+([A-Za-z0-9&.'-]+(?:\s+[A-Za-z0-9&.'-]+){0,3}?)(?=\s+(?:on|via|using|from|for|ref|refno|upi|txn|is|has|was|of|a\/c|successful|completed|done)\b|[.,!(]|$)/i;
 
 // Bank SMS often name the payee only by UPI ID: "to VPA zepto@ybl" → "zepto".
 const VPA = /\b(?:to|trf to)\s+(?:vpa\s+)?([a-z0-9._-]+)@[a-z]+/i;
