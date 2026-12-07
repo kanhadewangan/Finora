@@ -11,15 +11,17 @@ object NotificationQueue {
   private const val KEY = "pending"
   private const val MAX = 200
 
+  // False when the item was already queued (the same alert reposted), so callers don't re-alert.
   @Synchronized
-  fun add(context: Context, item: JSONObject) {
+  fun add(context: Context, item: JSONObject): Boolean {
     val list = read(context)
     for (i in 0 until list.length()) {
-      if (list.getJSONObject(i).optString("key") == item.optString("key")) return
+      if (list.getJSONObject(i).optString("key") == item.optString("key")) return false
     }
     list.put(item)
     while (list.length() > MAX) list.remove(0)
     write(context, list)
+    return true
   }
 
   @Synchronized

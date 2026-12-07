@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { AppState } from 'react-native';
+import { AppState, PermissionsAndroid, Platform } from 'react-native';
 
 import * as Notifications from '../../modules/spendify-notifications';
 import type { CapturedNotification } from '../../modules/spendify-notifications';
@@ -85,6 +85,14 @@ export function useNotificationIngest() {
   const sms = useStore((s) => !!s.settings.smsAccess);
   useDrain(notifications, drainNotifications, Notifications.onNotification);
   useDrain(sms, drainSms, Notifications.onSms);
+
+  // Android 13+: "spend captured" alerts need POST_NOTIFICATIONS. Asks once tracking is on; Android
+  // stops showing the prompt after the user declines twice.
+  useEffect(() => {
+    if (notifications && Platform.OS === 'android' && Number(Platform.Version) >= 33) {
+      PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS);
+    }
+  }, [notifications]);
 }
 
 // Keeps the stored "Notification Access" and "SMS Access" switches in step with the real system

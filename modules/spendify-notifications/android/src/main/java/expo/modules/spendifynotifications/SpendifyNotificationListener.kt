@@ -27,8 +27,9 @@ class SpendifyNotificationListener : NotificationListenerService() {
       .put("text", text)
       .put("postedAt", sbn.postTime.toDouble())
 
-    NotificationQueue.add(applicationContext, item)
+    if (!NotificationQueue.add(applicationContext, item)) return
     SpendifyNotificationsModule.notifyPosted()
+    CaptureAlert.show(applicationContext, item.getString("key"), item.getString("appName"), "$title $text")
   }
 
   private fun appLabel(pkg: String): String = try {
