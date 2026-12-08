@@ -1,7 +1,7 @@
 import { Link, useRouter } from 'expo-router';
 import { ArrowDown, ArrowUp } from 'lucide-react-native';
-import { useEffect, useMemo, useRef } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { AppState, Pressable, StyleSheet, View } from 'react-native';
 
 import { ExpenseCell } from '@/components/ExpenseCell';
 import { Mascot, moodFor, type MascotHandle, type Mood } from '@/components/Mascot';
@@ -62,21 +62,40 @@ function Stat({ label, value, count }: { label: string; value: number; count?: b
   );
 }
 
+// Local midnight of today; moves to the new day at midnight and when the app returns to the
+// foreground (timers don't run while it's backgrounded).
+function useToday() {
+  const [today, setToday] = useState(() => startOfDay(new Date()));
+  useEffect(() => {
+    const check = () =>
+      setToday((d) =>
+        startOfDay(new Date()).getTime() === d.getTime() ? d : startOfDay(new Date())
+      );
+    const timer = setTimeout(check, addDays(today, 1).getTime() - Date.now() + 1000);
+    const sub = AppState.addEventListener('change', (s) => s === 'active' && check());
+    return () => {
+      clearTimeout(timer);
+      sub.remove();
+    };
+  }, [today]);
+  return today;
+}
+
 export default function Home() {
   const { c } = useTheme();
   const router = useRouter();
   const expenses = useStore((s) => s.expenses);
   const initials = useStore((s) => s.settings.profile.initials);
   const limit = useStore((s) => s.settings.dailyLimit);
-  const t = useMemo(() => todaySummary(expenses), [expenses]);
-  const stats = useMemo(() => statsSummary(expenses), [expenses]);
+  const today = useToday();
+  const t = useMemo(() => todaySummary(expenses, today), [expenses, today]);
+  const stats = useMemo(() => statsSummary(expenses, today), [expenses, today]);
   const days = useMemo(() => {
-    const today = startOfDay(new Date());
     return Array.from({ length: 7 }, (_, i) => {
       const d = addDays(today, -i);
       return { d, spent: sum(onDay(expenses, d)) };
     });
-  }, [expenses]);
+  }, [expenses, today]);
 
   const used = limit ? t.total / limit : 0;
   const left = limit - t.total;
@@ -95,7 +114,7 @@ export default function Home() {
 
   return (
     <LargeTitleScreen
-      eyebrow={formatLongDay(new Date())}
+      eyebrow={formatLongDay(today)}
       title="Today"
       trailing={
         <CircleButton
