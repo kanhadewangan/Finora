@@ -1,0 +1,40 @@
+/* Penny, Finora's mascot (penny.js draws her). Each moving part is a layer with its pivot on her
+   120-unit canvas, as in the app's Mascot.tsx; the idle loops run only while penny.js marks her .is-live
+   (on screen, not paused, motion allowed), so at any other time she holds the app's resting pose. */
+.penny { display: block; width: 100%; height: auto; overflow: visible; }
+.penny g { transform-box: view-box; }
+.pn-hop, .pn-tilt, .pn-squash, .pn-breathe { transform-origin: 60px 108px; }
+.pn-shadow { transform-origin: 60px 110.5px; }
+.pn-sway, .pn-sprout { transform-origin: 60px 20px; }
+.pn-sway { transform: rotate(-7deg); }                 /* the sway rests at one end, as in the app */
+.pn-arm { transform-origin: 98px 63px; }
+.pn-coin { transform-origin: 79px 23px; opacity: 0; }
+.pn-blink { transform-origin: 60px 64.5px; }
+.pn-look { transition: transform 200ms ease-out; }
+/* a mood change: faces cross-fade (penny.js sets each one's duration), leaves and stem change colour */
+.penny [data-m], .pn-aura, .pn-cheeks { transition: opacity 300ms ease-out; }
+.penny stop { transition: stop-color 450ms ease-out; }
+.pn-stem, .pn-lv { transition: stroke 450ms ease-out; }
+
+/* the loops, timed from the app's timelines: breathe 3.4 s, sway 4.6 s, a blink then a double blink
+   every 7.06 s, a glance right, left and back every 7.35 s */
+.penny.is-live .pn-breathe { animation: pn-breathe 3.4s cubic-bezier(.37, 0, .63, 1) infinite; }
+.penny.is-live .pn-sway { animation: pn-sway 4.6s cubic-bezier(.37, 0, .63, 1) infinite; }
+.penny.is-live .pn-blink { animation: pn-blink 7.06s linear infinite; }
+.penny.is-live:not(.is-looking) .pn-glance { animation: pn-glance 7.35s linear infinite; }
+@keyframes pn-breathe { 50% { transform: scale(.98, 1.035); } }
+@keyframes pn-sway { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(7deg); } }
+@keyframes pn-blink {
+  0%, 39.52%, 79.18%, 83%, 100% { transform: none; }
+  36.83%, 76.49%, 80.31% { transform: none; animation-timing-function: ease-in; }
+  37.82%, 77.48%, 81.3% { transform: scaleY(.08); animation-timing-function: ease-out; }
+}
+@keyframes pn-glance {
+  0%, 72.79%, 100% { transform: none; }
+  19.05% { transform: none; animation-timing-function: cubic-bezier(.65, 0, .35, 1); }
+  23.81% { transform: translate(3px, -1.5px); }
+  46.26% { transform: translate(3px, -1.5px); animation-timing-function: cubic-bezier(.65, 0, .35, 1); }
+  51.02% { transform: translate(-3px, 1px); }
+  68.03% { transform: translate(-3px, 1px); animation-timing-function: cubic-bezier(.65, 0, .35, 1); }
+}
+@media (prefers-reduced-motion: reduce) { .penny * { animation: none !important; } }

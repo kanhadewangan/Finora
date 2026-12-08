@@ -1,0 +1,42 @@
+/* #try: paste a payment alert, see the expense Finora's own parser logs (demo.js). Input left, the
+   result right on the lit ground (as #outlook and #privacy); a phone stacks the input above it. */
+#try .try { row-gap: var(--s-6); }
+@media (min-width: 1024px) {
+  #try .try { flex: 1 0 auto; }   /* the result's ground runs to the section's foot, and the alert box with it */
+  #try .try-in > .field:has(textarea) { flex: 1 0 auto; grid-template-rows: auto 1fr; }
+  #try .try-in textarea { height: 100%; }
+}
+#try .try-in { display: flex; flex-direction: column; gap: var(--s-5); }
+#try .try-presets > p { font-size: var(--t-small); font-weight: 500; }
+#try .try-presets__row { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-2); }
+#try .tab[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+#try .try-note { font-size: var(--t-small); color: var(--muted); }
+
+#try .try-out { --ratio: 0px; }
+#try .try-out__stack { display: flex; flex-direction: column; width: min(100%, 420px); }
+/* Penny's place (the mascot component mounts here), standing on the result card */
+#try .penny-host { width: 120px; aspect-ratio: 120 / 128; align-self: flex-end; margin-right: var(--s-5); }
+
+/* the result: the app's expense row (spendify ExpenseCell) on a white kit panel */
+#try .try-card { --fx-bg: var(--p-surface); --fx-ink: var(--p-ink); --fx-muted: var(--p-muted); --fx-accent: var(--p-accent); --fx-accent-ink: var(--p-accent-ink); }
+#try .try-card .ui-head { gap: var(--s-2); }
+#try .try-card .ui-dot { background: var(--u-muted); }
+#try .try-card[data-logged] .ui-dot { background: var(--u-accent); }
+/* one height for both results (the logged row and its Method line), so the card and Penny on it never jump */
+#try [data-try="body"] { display: grid; align-content: center; min-height: 121px; }
+#try .try-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; column-gap: var(--s-3); padding: var(--s-4); }
+#try .try-tile { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--tile, var(--u-fill-2)); color: #0b0f1e; font-size: 17px; font-weight: 600; line-height: 1; }
+#try .try-tile:empty::before { content: ""; width: 14px; height: 2px; border-radius: 1px; background: var(--u-muted); }
+/* the app's light-theme category colours (spendify theme.ts categoryColor); ink on each is 6:1 or more */
+#try .try-tile[data-cat="food"] { --tile: #f29a1f; }
+#try .try-tile[data-cat="groceries"] { --tile: #1fb3c6; }
+#try .try-tile[data-cat="shopping"] { --tile: #1e90e8; }
+#try .try-tile[data-cat="travel"] { --tile: #ec5c8b; }
+#try .try-tile[data-cat="others"] { --tile: #8a90a2; }
+#try .try-row__text { display: grid; min-width: 0; }
+#try .try-row__name { font-size: var(--t-body); font-weight: 600; line-height: 22px; overflow-wrap: anywhere; }
+#try .try-row__sub { font-size: var(--t-small); line-height: 20px; color: var(--u-muted); }
+#try .try-row__amt { font-size: 17px; font-weight: 600; line-height: 22px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#try .try-meta { display: flex; justify-content: space-between; gap: var(--s-3); margin: 0; padding: var(--s-3) var(--s-4); border-top: 1px solid var(--u-line); font-size: var(--t-small); }
+#try .try-meta dt { color: var(--u-muted); }
+#try .try-meta dd { margin: 0; font-weight: 500; text-align: right; }

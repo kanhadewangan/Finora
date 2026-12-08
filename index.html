@@ -1,0 +1,621 @@
+<!doctype html>
+<html lang="en" data-type="software" data-radius="round" data-ground="sky" data-buttons="pill" data-motion>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Dev only: lets the agentation toolbar (node_modules) find React. Unused on the live site. -->
+<script type="importmap">{"imports":{
+  "react":"https://esm.sh/react@19.2.0",
+  "react/jsx-runtime":"https://esm.sh/react@19.2.0/jsx-runtime",
+  "react-dom":"https://esm.sh/react-dom@19.2.0?deps=react@19.2.0",
+  "react-dom/client":"https://esm.sh/react-dom@19.2.0/client?deps=react@19.2.0",
+  "agentation":"/node_modules/agentation/dist/index.mjs"
+}}</script>
+<title>Finora: automatic expense tracker for Android phones in India</title>
+<meta name="description" content="Finora turns the payment alerts on your phone from Swiggy, Zepto, Amazon, Uber and UPI apps into expenses, with daily totals and charts by category.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Finora: automatic expense tracker for India">
+<meta property="og:description" content="Payment alerts from 17 apps become expenses on your phone, with no typing.">
+<meta property="og:image" content="share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.png" type="image/png">
+<meta name="theme-color" content="#f2f4f9">
+<!-- <link rel="canonical" href="https://[Finora's domain, once it exists]/"> -->
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..700&family=Figtree:wght@400..600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="assets/ui/cards.css">
+<link rel="stylesheet" href="assets/motion/motion.css">
+<link rel="stylesheet" href="assets/finora/penny/penny.css">
+<link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="assets/layout/layout.css">
+<link rel="stylesheet" href="assets/icons/icon.css">
+<style>
+:root {
+  --p-bg: #f2f4f9; --p-surface: #ffffff; --p-ink: #0b0f1e; --p-muted: #5a6176;
+  --p-accent: #2457e6; --p-accent-ink: #f2f4f9; --p-action: #2457e6; --p-action-ink: #f2f4f9;
+  --p-inv-bg: #0b0f1e; --p-inv-surface: #171c2b; --p-inv-ink: #f2f4f9; --p-inv-muted: #90949e;
+  --p-inv-accent: #f2f4f9; --p-inv-accent-ink: #0b0f1e; --p-inv-action: #f2f4f9; --p-inv-action-ink: #0b0f1e;
+  --font-display: "Bricolage Grotesque", system-ui, sans-serif;
+  --font-text: "Figtree", system-ui, sans-serif;
+  --font-mono: "DM Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 400;
+  --display-tracking: -0.03em;
+  --display-tracking-xl: -0.04em;
+  --display-stretch: 96%;
+}
+</style>
+<link rel="stylesheet" href="assets/ui/base.css">
+<link rel="stylesheet" href="assets/ui/notify/fragment.css">
+<link rel="stylesheet" href="assets/ui/toggles/fragment.css">
+<link rel="stylesheet" href="assets/ui/search/fragment.css">
+<link rel="stylesheet" href="assets/diagrams/diagram.css">
+<link rel="stylesheet" href="assets/finora/demo/demo.css">
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script src="assets/backgrounds/backgrounds.js"></script>
+<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+<link rel="modulepreload" href="assets/moments/moments.js">
+<link rel="modulepreload" href="assets/moments/lib.js">
+<link rel="modulepreload" href="assets/moments/letters-assemble/moment.js">
+<link rel="modulepreload" href="assets/moments/line-carries-colour/moment.js">
+<!-- page CSS: the phone (.device) inside the visuals, the hero's pair, one --p-h per card group -->
+<style>
+  .device { width: var(--dv, 264px); padding: 7px; border-radius: 38px; background: #0b0f1e; outline: 1px solid transparent; outline-offset: -1px; box-shadow: 0 0 0 1px rgb(255 255 255 / .08), 0 40px 80px -40px rgb(11 15 30 / .55); margin-inline: auto; }
+  .device > img { display: block; width: 100%; height: auto; aspect-ratio: 404 / 900; border-radius: 31px; }
+  /* the hero window at night, as the app's onboarding header: its night ground under the kit's aurora (data-fx-palette),
+     the app's Aurora blooms pooled low over it (::after, under the UI); the gradient shows until the shader draws and without WebGL */
+  .hero--centred .hero__window { background: radial-gradient(80% 70% at 50% 100%, rgb(61 114 245 / .5), transparent 72%), linear-gradient(#05060A 35%, #0E1D5C); }
+  .hero__window::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background:
+    radial-gradient(42% 42% at 8% 98%, rgb(95 217 232 / .5), rgb(95 217 232 / .17) 50%, transparent),
+    radial-gradient(55% 55% at 50% 90%, rgb(61 114 245 / .4), rgb(61 114 245 / .14) 50%, transparent),
+    radial-gradient(38% 38% at 72% 104%, rgb(212 223 255 / .5), rgb(212 223 255 / .17) 50%, transparent),
+    radial-gradient(30% 30% at 94% 96%, rgb(255 143 177 / .3), rgb(255 143 177 / .1) 50%, transparent); }
+  /* the pause disc sits just above the frame's fade (the last 18%), on the night ground, where it stays solid; a light focus ring there */
+  .hero--centred .hero__window > .loop-pause { bottom: calc(18% + 8px); }
+  .hero--centred .hero__window > .loop-pause:focus-visible { outline-color: var(--bg); }
+  /* the alerts as white cards (their muted ink darker, so the times keep 4.5:1); alerts and phone lit at the rim */
+  .hero-pair > .ui-notify, .hero-pair .device { box-shadow: 0 0 0 1px rgb(212 223 255 / .3), 0 0 56px -12px rgb(61 114 245 / .7); }
+  .hero-pair { display: flex; justify-content: center; align-items: flex-start; gap: var(--s-7); --fx-bg: var(--surface); --fx-muted: #4a5063; }
+  .hero-pair > .ui-notify { width: 380px; flex: none; margin-top: var(--s-8); }
+  @media (max-width: 1023px) { .hero-pair > .ui-notify { display: none; } }
+  @media (max-width: 639px) { .hero-pair .device { --dv: 220px; } }
+  #features .panel { --p-h: 336px; }
+  @media (max-width: 639px) { #features .panel { --p-h: 180px; } #features .device { --dv: 200px; } }
+  #outlook .device, #privacy .device { --dv: 300px; }
+  @media (max-width: 639px) { #outlook .device, #privacy .device { --dv: 240px; } }
+  #apps .dg-frame { margin-top: var(--s-7); }
+  /* the hero's radial gradient (asked for by the client): a pool of Finora blue behind the headline, a blue pool
+     on the left and the app's cyan on the right, each fading into the page ground */
+  .hero--centred { background:
+    radial-gradient(48% 46% at 50% 30%, rgb(36 87 230 / .26), transparent 72%),
+    radial-gradient(34% 42% at 8% 22%, rgb(61 114 245 / .22), transparent 70%),
+    radial-gradient(34% 42% at 92% 18%, rgb(31 179 198 / .24), transparent 70%); }
+  @media (max-width: 639px) { .hero--centred { background:
+    radial-gradient(90% 40% at 50% 24%, rgb(36 87 230 / .26), transparent 72%),
+    radial-gradient(70% 30% at 100% 6%, rgb(31 179 198 / .24), transparent 70%); } }
+  section#statement p.mo-la__sub { color: var(--ink); }
+  .hero--centred .hero__lead { color: var(--ink); }
+  /* primary buttons: a blue shadow at rest so they read as raised, a deeper one and a 2px rise on hover */
+  .btn--primary { box-shadow: 0 1px 2px color-mix(in oklab, var(--ink) 14%, transparent), 0 8px 20px -8px color-mix(in oklab, var(--action) 60%, transparent); }
+  @media (hover: hover) and (pointer: fine) { .btn--primary:hover { box-shadow: 0 2px 4px color-mix(in oklab, var(--ink) 12%, transparent), 0 16px 30px -10px color-mix(in oklab, var(--action) 75%, transparent); } }
+  /* shadow-ring surfaces carry a transparent outline: forced-colors mode drops box-shadow and paints the outline instead */
+  .btn { -webkit-tap-highlight-color: transparent; }   /* buttons draw their own press */
+  .btn--primary:active { box-shadow: 0 1px 2px color-mix(in oklab, var(--ink) 16%, transparent); }
+  /* Home card: a payment lands in the phone as a banner and the day's total counts up to it */
+  .device--money { position: relative; }
+  .money-toast { position: absolute; top: 46px; left: 14px; right: 14px; display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; column-gap: 8px; align-items: center; padding: 9px 11px; border-radius: 16px; outline: 1px solid transparent; outline-offset: -1px; background: color-mix(in oklab, var(--surface) 94%, transparent); box-shadow: 0 10px 24px -10px color-mix(in oklab, var(--ink) 35%, transparent), 0 0 0 1px color-mix(in oklab, var(--ink) 6%, transparent); font-size: 12px; line-height: 16px; color: var(--ink); transition: transform 250ms ease-out, opacity 250ms ease-out, filter 250ms ease-out; }
+  .money-toast.is-out { opacity: 0; transform: translateY(-12px); filter: blur(4px); transition-duration: 150ms; }
+  .money-toast__ico { grid-row: span 2; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-weight: 600; font-size: 15px; }
+  .money-toast__shop { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .money-toast__amt { font-weight: 600; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .money-toast__total { grid-column: 2 / -1; color: var(--muted); font-size: 11px; }
+  @media (max-width: 639px) { .money-toast { top: 30px; left: 8px; right: 8px; padding: 7px 9px; } .money-toast__shop { white-space: normal; } }
+  /* Insights card: Saturday's bar grows from zero, is tapped, and shows its total (over the screenshot's own bar) */
+  .device--bar { position: relative; }
+  .bar-grow { position: absolute; left: calc(7px + (100% - 14px) * .8144); top: calc(7px + (100% - 14px) * .4356); width: calc((100% - 14px) * .0891); height: calc((100% - 14px) * .1556); background: #fcfcfc; } /* % of the screenshot inside the 7px bezel */
+  .bar-grow__bar { position: absolute; left: 8.3%; right: 8.3%; bottom: 1.6%; height: 88%; border-radius: 3px; background: var(--action); transform-origin: bottom; animation: bar-grow 4s cubic-bezier(.2, .8, .2, 1) infinite; }
+  .bar-grow__tap { position: absolute; left: 50%; top: 45%; width: 26px; height: 26px; margin: -13px; border-radius: 50%; border: 2px solid color-mix(in oklab, var(--action) 70%, transparent); background: color-mix(in oklab, var(--action) 15%, transparent); opacity: 0; animation: bar-tap 4s ease-out infinite; }
+  .bar-grow__tip { position: absolute; right: calc(100% + 4px); top: 4%; padding: 3px 7px; border-radius: 7px; background: var(--ink); color: var(--bg); font-size: 11px; font-weight: 600; line-height: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; opacity: 0; animation: bar-tip 4s ease-out infinite; }
+  @keyframes bar-grow { 0%, 6% { transform: scaleY(0); } 32%, 90% { transform: scaleY(1); } 100% { transform: scaleY(0); } }
+  @keyframes bar-tap { 0%, 34% { opacity: 0; transform: scale(.4); } 38% { opacity: 1; } 56%, 100% { opacity: 0; transform: scale(1.7); } }
+  @keyframes bar-tip { 0%, 40% { opacity: 0; transform: translateY(4px); } 48%, 86% { opacity: 1; transform: none; } 92%, 100% { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .bar-grow { display: none; } }
+  .loops-still .bar-grow { display: none; }
+  .bar-grow.is-paused * { animation-play-state: paused !important; }
+  /* closing: the onboarding screen with Penny, the app's mascot (assets/finora/penny), on the right; she breathes, blinks,
+     sways, watches the pointer, waves on hover and hops when clicked */
+  .closing__cta { position: relative; }
+  .closing__art { display: none; }
+  @media (min-width: 1024px) {
+    .closing__art { display: block; position: absolute; top: 0; right: 0; bottom: 0; width: 44%; }
+    .closing__phone { position: absolute; top: 0; bottom: 0; right: 6%; width: 250px; overflow: hidden; -webkit-mask: linear-gradient(#000 62%, transparent); mask: linear-gradient(#000 62%, transparent); }
+    .closing__phone .device { --dv: 250px; }
+    .closing__penny { position: absolute; bottom: 0; right: calc(6% + 190px); width: clamp(120px, 11vw, 160px); }
+  }
+  /* Home card: a live Penny over the screenshot's own, on a patch of the screen without her (home-plate.webp, cut from
+     the 404 x 900 image at x 277, y 98, 97 x 103; her 120-unit box measured at x 273.85, y 100.17, 103.84 wide) */
+  .home-penny { position: absolute; left: calc(7px + (100% - 14px) * .6856); top: calc(7px + (100% - 14px) * .1089); width: calc((100% - 14px) * .2401); height: calc((100% - 14px) * .1144); background: url(assets/finora/penny/home-plate.webp) 0 0 / 100% 100%; }
+  .home-penny > [data-penny] { position: absolute; left: -3.247%; top: 2.107%; width: 107.05%; }
+  .home-penny .pn-shadow { display: none; }   /* the app draws her there without one */
+  /* budget: a "Spent today" slider against the app's 3,000 rupee limit; Penny, her line and the limit bar follow it as on Home */
+  #budget .frame { --ratio: 0px; min-height: auto; overflow: visible; }   /* her hop and coin may leave the frame */
+  .budget { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--s-5) clamp(var(--s-5), 5vw, var(--s-9)); width: 100%; }
+  .budget__penny { width: clamp(150px, 19vw, 260px); }
+  .budget__card { display: grid; gap: var(--s-3); width: min(100%, 440px); padding: var(--s-6); border-radius: var(--r-lg); }
+  .budget__amt { font: var(--display-weight) var(--t-stat)/1.1 var(--font-display); letter-spacing: var(--display-tracking); font-variant-numeric: tabular-nums; }
+  .budget__amt > span + span { font: 400 var(--t-body)/1 var(--font-text); letter-spacing: 0; color: var(--muted); }
+  .budget__range { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: 0; background: none; cursor: pointer; }
+  .budget__range::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: var(--line-strong); }
+  .budget__range::-moz-range-track { height: 6px; border-radius: 3px; background: var(--line-strong); }
+  .budget__range::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -10px; border-radius: 50%; background: var(--action); box-shadow: 0 0 0 4px var(--surface), 0 2px 8px 2px rgb(11 15 30 / .2); }
+  .budget__range::-moz-range-thumb { width: 26px; height: 26px; border: 0; border-radius: 50%; background: var(--action); box-shadow: 0 0 0 4px var(--surface), 0 2px 8px 2px rgb(11 15 30 / .2); }
+  .budget__line { font-weight: 500; }
+  .budget__bar { height: 10px; border-radius: 5px; background: var(--line); overflow: hidden; }
+  .budget__bar > i { display: block; width: calc(var(--used, .4) * 100%); min-width: 10px; height: 100%; border-radius: inherit; background: var(--accent); transition: width 150ms ease-out, background-color 200ms ease-out; }
+  .budget__bar[data-mood="worried"] > i { background: #f29a1f; }   /* the app's orange and red (theme.ts, light) */
+  .budget__bar[data-mood="over"] > i { background: #e5483a; }
+  .budget__pct { font-size: var(--t-small); color: var(--muted); font-variant-numeric: tabular-nums; }
+  @media (min-width: 640px) and (max-height: 760px) { #budget .frame { padding-block: var(--s-5); } .budget__card { padding: var(--s-5); gap: var(--s-2); } }
+  /* a phone: she perches on the card's top-right corner, as on the app's Home (116 px, 10 px in, 62 px above it) */
+  @media (max-width: 639px) {
+    .budget { position: relative; padding-top: 62px; }
+    .budget__penny { position: absolute; top: 0; right: 10px; z-index: 1; width: 116px; }
+    .budget__penny .pn-shadow { display: none; }
+    .budget__card { padding: var(--s-5); }
+  }
+  /* statement: the sub-line beside the alerts waiting for the app, over a soft glow */
+  #statement { background: radial-gradient(42% 60% at 88% 70%, rgb(31 179 198 / .16), transparent 70%), radial-gradient(40% 55% at 70% 85%, rgb(36 87 230 / .14), transparent 72%); }
+  #statement .stmt-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 400px); gap: var(--s-8); align-items: start; margin-top: var(--s-7); }
+  #statement .stmt-row .mo-la__sub { margin-top: 0; }
+  #statement .ui-notify { width: 100%; }
+  #statement .stmt-foot { display: flex; align-items: center; gap: 8px; margin: 0; padding: 14px 14px 6px; font-size: 13px; color: var(--muted); }
+  #statement .ui-note__btn { background: color-mix(in oklab, var(--accent) 12%, var(--surface)); color: var(--accent); box-shadow: none; pointer-events: none; }
+  .closing__cta > .btn { align-self: flex-start; }
+  #statement .stmt-foot strong { color: var(--ink); font-weight: 500; }
+  @media (max-width: 767px) { #statement .stmt-row { grid-template-columns: 1fr; gap: var(--s-6); } }
+  @media (min-width: 640px) { .btn--secondary { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ink) 28%, transparent); } }
+  #outlook .frame, #privacy .frame { --ratio: 100%; }
+  @media (max-width: 639px) {
+    .hero--centred .pill { width: 100%; justify-content: center; }
+    #features .card > p { display: none; }
+    #outlook .rows, #privacy .rows p { display: none; }
+    #outlook .frame, #privacy .frame { --ratio: 62%; }
+    #faq .t-lead, #faq .faq__item:nth-child(n+4) { display: none; }
+  }
+</style>
+</head>
+<body>
+<!-- type: software (site-kind software: a fintech app for Android)
+     deal: hero centred, nav nav-centre, close close-type, footer footer-columns, rhythm dark-band, buttons pill,
+       mark wordmark (replaced by the client's own logo), ground sky, radius round (consumer app).
+       palette: the client's own (start.mjs brand), in place of the dealt teal-on-paper, which clashed with
+       Finora's blue app and pink logo: the app's light ground #F2F4F9, its ink #0B0F1E and its light-mode tint #2457E6.
+       type: bricolage (Bricolage Grotesque, the app's own display face) + Figtree, in place of the dealt funnel.
+       effect: aurora-curtains on a night hero frame (grain-gradient baked on the feature panels). added: #budget (Penny's mood follows a spend slider), #try (the app's alert parser, live); Penny is assets/finora/penny. moments: letters-assemble (#statement), line-carries-colour (#privacy).
+     plan (1440x900):
+       hero      Finora, its alerts beside the Expenses screen             object (the app)   1 screen  effect
+       features  what it does with each payment: 2x2, two phones, two UI   object + UI        2 screens
+       statement the app's own line "Spend as usual."                      type               1 screen  letters-assemble
+       outlook   Pro forecast and the sale calendar, split                 object             1 screen
+       apps      17 apps and bank SMS flow into Finora, fan-in diagram     diagram            1 screen
+       privacy   what it reads and keeps, dark band, split                 object             1 screen  line-carries-colour
+       faq       six questions, every answer open                          text               1 screen
+       closing   close-type and the columns                                the button         1 screen
+     why it moves: hero entrance, the alerts arriving one after another (the job Finora does); letters-assemble,
+       the app's own line set large; line-carries-colour, the privacy section lifts onto the dark ground; hover: every link answers. -->
+
+<header class="nav nav--centre">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Skip to content</a>
+    <a class="nav__logo" href="#top"><img src="assets/finora-logo.png" alt="Finora" width="111" height="24"></a>
+    <nav class="nav__links" aria-label="Main">
+      <div class="nav__item">
+        <a class="nav__link" href="#features">Features <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <div class="nav__menu">
+          <div class="wrap grid">
+            <div class="menu-col span-3">
+              <p class="t-label">Every day</p>
+              <a href="#budget">Daily budget<span>Today against your limit</span></a>
+              <a href="#features">Insights<span>Day, week and month charts</span></a>
+              <a href="#features">Search<span>By shop or category</span></a>
+              <a href="#try">Try an alert<span>Paste one, see what Finora logs</span></a>
+            </div>
+            <div class="menu-col span-3">
+              <p class="t-label">Each month</p>
+              <a href="#outlook">Monthly Outlook<span>Month-end forecast, sale dates</span></a>
+              <a href="#apps">Apps it reads<span>Food, rides, shopping, UPI</span></a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="nav__item"><a class="nav__link" href="#outlook">Outlook</a></div>
+      <div class="nav__item"><a class="nav__link" href="#apps">Apps</a></div>
+      <div class="nav__item"><a class="nav__link" href="#privacy">Privacy</a></div>
+      <div class="nav__item"><a class="nav__link" href="#faq">Questions</a></div>
+    </nav>
+    <div class="nav__actions">
+      <a class="btn btn--primary" href="https://github.com/kanhadewangan/Finora/releases">Get the Android app</a>
+    </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero hero--centred" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text">
+      <div class="hero__c">
+        <a class="pill" href="#apps"><span>Reads alerts from 17 apps</span><span class="muted">See which apps</span></a>
+        <h1 id="hero-h">Automatic expense tracker for India</h1>
+        <p class="hero__lead">Finora reads the payment alerts on your Android phone, from Swiggy and Zepto to Google Pay, and logs each one as an expense with its shop and category.</p>
+        <div class="btn-row">
+          <a class="btn btn--primary" href="https://github.com/kanhadewangan/Finora/releases">Get the Android app<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+          <a class="btn btn--secondary" href="#features">See how it works</a>
+        </div>
+      </div>
+      <div class="hero__window" data-fx="aurora-curtains" data-fx-seed="33" data-fx-palette='{"bg":"#05060A","surface":"#0E1D5C","ink":"#D4DFFF","accent":"#3D72F5"}' data-fx-params='{"height":0.85,"calm":0,"stars":0}' data-ui-pause-host>
+        <div class="ly-piece hero-pair" role="img" aria-label="Payment alerts from Swiggy, Uber and Google Pay beside Finora's Expenses screen, where each one is listed with its amount">
+          <div class="ui ui-panel ui-notify" data-ui="notify" data-ui-loop>
+            <ul class="ui-notify__list" data-notify-list>
+              <li class="ui-note"><span class="ui-avatar ui-note__av" data-tone="3">S</span><span class="ui-note__text"><span class="ui-note__title">Swiggy<time>now</time></span><span class="ui-note__body">Order delivered. &#8377;349 paid by UPI</span></span><span class="ui-btn ui-btn--sm ui-note__btn">Logged</span></li>
+              <li class="ui-note"><span class="ui-avatar ui-note__av" data-tone="5">U</span><span class="ui-note__text"><span class="ui-note__title">Uber<time>6m</time></span><span class="ui-note__body">Trip complete. &#8377;182 paid</span></span></li>
+              <li class="ui-note"><span class="ui-avatar ui-note__av" data-tone="2">G</span><span class="ui-note__text"><span class="ui-note__title">Google Pay<time>1h</time></span><span class="ui-note__body">&#8377;650 paid to Blinkit</span></span></li>
+            </ul>
+          </div>
+          <div class="device"><img src="assets/screens/expenses.webp" alt="" width="404" height="900" fetchpriority="high"></div>
+        </div>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="section g2" id="features" aria-labelledby="features-h">
+    <div class="wrap">
+      <div class="group">
+        <div class="section-head">
+          <h2 id="features-h">Finora logs every payment and sorts it. <span class="muted">From the alert to the monthly chart.</span></h2>
+        </div>
+        <div class="grid">
+          <article class="card card--row card--open span-6 m-nolift">
+            <h3>Finora&rsquo;s Home screen tracks your daily budget</h3>
+            <p>Set a limit such as &#8377;3,000 a day. Home shows what you have spent and warns when a day goes over.</p>
+            <div class="panel" data-fx="grain-gradient" data-fx-seed="21" role="img" aria-label="Finora's Today screen: &#8377;4,039 spent against a &#8377;3,000 daily limit, with a split by category">
+              <div class="stage stage--fade-b"><div class="at-rise" style="--ax:calc(50% - 132px);--ay:40px;--ay-sm:24px"><div class="device device--money"><img src="assets/screens/home.webp" alt="" width="404" height="900" loading="lazy"><div class="home-penny" aria-hidden="true"><div data-penny data-penny-mood="over"></div></div><div class="money-toast" data-money aria-hidden="true"><span class="money-toast__ico">+</span><span class="money-toast__shop" data-money-shop>Amazon &middot; Shopping</span><b class="money-toast__amt" data-money-amt>+&#8377;899</b><span class="money-toast__total">Added to today&rsquo;s spend</span></div></div></div></div>
+            </div>
+          </article>
+          <article class="card card--row card--open span-6 m-nolift">
+            <h3>Finora Insights chart each day, week and month</h3>
+            <p>Tap a bar to see that day&rsquo;s total and its categories, from shopping and food to groceries and travel.</p>
+            <div class="panel" data-fx="grain-gradient" data-fx-seed="34" role="img" aria-label="Finora's Insights screen: a week of spending as bars, Saturday selected at &#8377;4,039">
+              <div class="stage stage--fade-b"><div class="at-rise" style="--ax:calc(50% - 132px);--ay:-90px;--ay-sm:-120px"><div class="device device--bar"><img src="assets/screens/insights.webp" alt="" width="404" height="900" loading="lazy"><div class="bar-grow" aria-hidden="true"><span class="bar-grow__bar"></span><span class="bar-grow__tap"></span><span class="bar-grow__tip">&#8377;4,039</span></div></div></div></div>
+            </div>
+          </article>
+        </div>
+      </div>
+      <div class="grid">
+        <article class="card card--row card--open span-6 m-nolift">
+          <h3>Finora counts one payment once</h3>
+          <p>A UPI payment often sends a bank SMS and an app alert. Equal amounts within ten minutes are merged.</p>
+          <div class="panel" data-fx="grain-gradient" data-fx-seed="48" role="img" aria-label="Finora's Tracking settings: notification access, merging duplicate alerts and backup on; SMS access off by default">
+            <div class="stage stage--fade-b"><div class="at-right to-edge" style="--ax:32px;--ay:56px">
+              <div class="ui ui-panel ui-toggles" data-ui="toggles" inert>
+                <div class="ui-head">
+                  <svg class="ui-icon ui-toggles__ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8 13 4v3.6c0 3-2.1 5.4-5 6.6-2.9-1.2-5-3.6-5-6.6V4z"/><path d="m5.8 8 1.6 1.6 3-3.2"/></svg>
+                  <div class="ui-title">Tracking</div>
+                  <span class="ui-spacer"></span>
+                  <div class="ui-meta" data-tg-count>3 of 4 on</div>
+                </div>
+                <ul class="ui-toggles__list">
+                  <li class="ui-tg"><span class="ui-tg__text"><span class="ui-tg__label">Notification access</span><span class="ui-tg__sub">Payment alerts from 17 apps</span></span><button class="ui-switch is-on" type="button" role="switch" aria-checked="true" aria-label="Notification access"><i></i></button></li>
+                  <li class="ui-tg"><span class="ui-tg__text"><span class="ui-tg__label">Merge duplicate alerts</span><span class="ui-tg__sub">Same amount within ten minutes</span></span><button class="ui-switch is-on" type="button" role="switch" aria-checked="true" aria-label="Merge duplicate alerts"><i></i></button></li>
+                  <li class="ui-tg"><span class="ui-tg__text"><span class="ui-tg__label">SMS access</span><span class="ui-tg__sub">Bank messages, off by default</span></span><button class="ui-switch" type="button" role="switch" aria-checked="false" aria-label="SMS access"><i></i></button></li>
+                  <li class="ui-tg"><span class="ui-tg__text"><span class="ui-tg__label">Backup and sync</span><span class="ui-tg__sub">Signed in with Google</span></span><button class="ui-switch is-on" type="button" role="switch" aria-checked="true" aria-label="Backup and sync"><i></i></button></li>
+                </ul>
+              </div>
+            </div></div>
+          </div>
+        </article>
+        <article class="card card--row card--open span-6 m-nolift">
+          <h3>Finora search finds any shop or category</h3>
+          <p>Search the list grouped by day, or filter it to food, shopping or groceries with one tap.</p>
+          <div class="panel" data-fx="grain-gradient" data-fx-seed="63">
+            <div class="stage stage--fade-b"><div class="at-rise fit to-edge" style="--fit-max:400px;--ax:max(24px, 50% - 200px);--ay:56px;--ay-sm:24px">
+              <div class="ui ui-panel ui-search" data-ui="search">
+                <div class="ui-search__field">
+                  <svg class="ui-icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg>
+                  <span class="ui-search__q"><span data-search-q>swiggy</span><i class="ui-search__caret"></i></span>
+                </div>
+                <div class="ui-search__group">Expenses</div>
+                <ul class="ui-search__list" data-search-list>
+                  <li class="ui-search__row is-sel"><span class="ui-search__ico">S</span><span class="ui-search__t"><b>Swiggy</b>, Food, today 1:10 pm</span><span class="ui-search__m">&#8377;349</span></li>
+                  <li class="ui-search__row"><span class="ui-search__ico">S</span><span class="ui-search__t"><b>Swiggy</b>, Food, yesterday</span><span class="ui-search__m">&#8377;275</span></li>
+                  <li class="ui-search__row"><span class="ui-search__ico">S</span><span class="ui-search__t"><b>Swiggy</b> Instamart, Groceries</span><span class="ui-search__m">&#8377;540</span></li>
+                  <li class="ui-search__row"><span class="ui-search__ico">S</span><span class="ui-search__t"><b>Swiggy</b>, Food, 28 Nov</span><span class="ui-search__m">&#8377;1,520</span></li>
+                </ul>
+              </div>
+            </div></div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="statement" data-moment="letters-assemble" aria-labelledby="statement-h">
+    <div class="wrap">
+      <h2 class="mo-la__type" id="statement-h">Spend as usual.</h2>
+      <div class="stmt-row">
+        <p class="mo-la__sub">Finora keeps count. Alerts that mention a &#8377; amount wait on your phone while the app is closed and become expenses the next time you open it.</p>
+        <div class="ui ui-panel ui-notify" role="img" aria-label="Three payment alerts from Zepto, Rapido and an HDFC Bank SMS waiting on the phone, added as expenses when Finora opens">
+          <ul class="ui-notify__list">
+            <li class="ui-note"><span class="ui-avatar ui-note__av" data-tone="4">Z</span><span class="ui-note__text"><span class="ui-note__title">Zepto</span><span class="ui-note__body">&#8377;212 paid. Arriving in 9 minutes</span></span><span class="ui-btn ui-btn--sm ui-note__btn">Waiting</span></li>
+            <li class="ui-note"><span class="ui-avatar ui-note__av" data-tone="1">R</span><span class="ui-note__text"><span class="ui-note__title">Rapido</span><span class="ui-note__body">Ride complete. &#8377;96 paid by UPI</span></span><span class="ui-btn ui-btn--sm ui-note__btn">Waiting</span></li>
+            <li class="ui-note"><span class="ui-avatar ui-note__av" data-tone="2">H</span><span class="ui-note__text"><span class="ui-note__title">HDFC Bank SMS</span><span class="ui-note__body">&#8377;1,250 debited at a card shop</span></span><span class="ui-btn ui-btn--sm ui-note__btn">Waiting</span></li>
+          </ul>
+          <p class="stmt-foot"><strong>Open Finora:</strong> 3 expenses added, &#8377;1,558 in all</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="budget" aria-labelledby="budget-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="budget-h">Finora&rsquo;s daily budget warns you before a day goes over</h2>
+        <p>Penny, the mascot on Finora&rsquo;s Home screen, is happy under half your limit, careful from 85% and alarmed once a day goes over. Move the slider to try it.</p>
+      </div>
+      <div class="frame frame--lit fill" data-ui-pause-host>
+        <div class="budget">
+          <div class="budget__penny" data-penny data-penny-mood="happy" aria-hidden="true"></div>
+          <div class="budget__card ground-surface">
+            <label class="t-label" for="budget-spent">Spent today</label>
+            <p class="budget__amt"><span data-budget-amt>&#8377;1,200</span> <span>of &#8377;3,000</span></p>
+            <input class="budget__range" id="budget-spent" type="range" min="0" max="4500" step="50" value="1200" autocomplete="off" aria-valuetext="&#8377;1,200 spent of &#8377;3,000">
+            <p class="budget__line" data-budget-line>Nice pace. &#8377;1,800 left.</p>
+            <div class="budget__bar" data-budget-bar aria-hidden="true"><i></i></div>
+            <p class="budget__pct" data-budget-pct>40% of &#8377;3,000 daily limit</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="outlook" aria-labelledby="outlook-h">
+    <div class="wrap">
+      <div class="grid">
+        <div class="span-5 stack-6">
+          <h2 id="outlook-h">Finora&rsquo;s Monthly Outlook forecasts your month-end spend</h2>
+          <p class="t-lead">Part of Finora Pro. It projects where the month is heading from what you have really spent, then compares it with last month.</p>
+          <ul class="rows">
+            <li><span class="rows__name">Month-end forecast from your daily average</span></li>
+            <li><span class="rows__name">Your monthly budget and what is left of it</span></li>
+            <li><span class="rows__name">Big Billion Days, Great Indian Festival and EORS, with a likely saving</span></li>
+          </ul>
+          <a class="link" href="#faq">Read about Finora Pro</a>
+        </div>
+        <div class="frame frame--split frame--lit span-6 start-7" role="img" aria-label="Finora's Monthly Outlook: &#8377;25,042 projected for December against a &#8377;93,000 budget, and the Myntra, Amazon and Flipkart sales coming up">
+          <div class="stage stage--fade-b"><div class="at-rise" style="--ax:calc(50% - 150px);--ay:56px;--ay-sm:24px"><div class="device"><img src="assets/screens/outlook.webp" alt="" width="404" height="900"></div></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="apps" aria-labelledby="apps-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="apps-h">Reads 17 apps and your bank SMS. <span class="muted">Each alert lands in the right category.</span></h2>
+      </div>
+      <div class="frame dg-frame fill">
+        <div class="dg" data-dg-still data-diagram='{"layout":"fanin","pulse":"none","alt":"Alerts from food, grocery, shopping, ride and UPI apps, and from bank SMS, flow into Finora and become expenses by category.","sources":[{"label":"Food","icon":"ui:utensils","sub":"Swiggy, Zomato"},{"label":"Groceries","icon":"ui:shopping-basket","sub":"Zepto, Blinkit, BigBasket"},{"label":"Shopping","icon":"ui:shopping-bag","sub":"Amazon, Flipkart, Myntra"},{"label":"Rides","icon":"ui:car","sub":"Uber, Ola, Rapido"},{"label":"UPI","icon":"google-pay","sub":"Google Pay, PhonePe, Paytm, BHIM, CRED"},{"label":"Bank SMS","icon":"ui:message-square","sub":"Only when you turn it on"}],"target":{"label":"Finora","icon":"ui:wallet"},"then":{"label":"Expenses","icon":"ui:list","meta":"by category"}}'></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="try" aria-labelledby="try-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="try-h">Paste a payment alert. <span class="muted">See what Finora logs.</span></h2>
+      </div>
+      <div class="grid try">
+        <div class="try-in span-5">
+          <div class="try-presets" role="group" aria-labelledby="try-ex">
+            <p id="try-ex">Try an example</p>
+            <div class="try-presets__row">
+              <button class="tab" type="button" aria-pressed="true" data-from="in.swiggy.android" data-text="Order confirmed&#10;&#8377;349 paid. Your food is being prepared.">Swiggy order</button>
+              <button class="tab" type="button" aria-pressed="false" data-from="com.zeptoconsumerapp" data-text="Order placed&#10;&#8377;212 paid. Arriving in 9 minutes.">Zepto order</button>
+              <button class="tab" type="button" aria-pressed="false" data-from="com.google.android.apps.nbu.paisa.user" data-text="Payment successful&#10;&#8377;120 paid to Chaipoint">Google Pay</button>
+              <button class="tab" type="button" aria-pressed="false" data-from="sms" data-text="Rs.899.00 debited from a/c **1234 on 02-12-26 to VPA amazon@apl (UPI Ref No 512345678901).">HDFC Bank SMS</button>
+              <button class="tab" type="button" aria-pressed="false" data-from="com.phonepe.app" data-text="Money received&#10;Rahul sent you &#8377;500">Money received</button>
+            </div>
+          </div>
+          <div class="field"><label for="try-from">Sent by</label><select id="try-from"></select></div>
+          <div class="field"><label for="try-text">Alert text</label><textarea id="try-text" rows="4" spellcheck="false">Order confirmed
+&#8377;349 paid. Your food is being prepared.</textarea></div>
+          <p class="try-note">This runs Finora&rsquo;s own alert rules in the page. Nothing you paste is sent anywhere.</p>
+        </div>
+        <div class="frame frame--lit try-out span-6 start-7">
+          <div class="try-out__stack">
+            <div class="penny-host" data-penny data-penny-mood="happy" aria-hidden="true"></div>
+            <div class="ui ui-panel try-card" id="try-result" aria-live="polite" aria-atomic="true" data-logged>
+              <div class="ui-head"><span class="ui-dot"></span><span class="ui-title" data-try="status">Logged as an expense</span></div>
+              <div data-try="body">
+                <div class="try-row">
+                  <span class="try-tile" data-try="initial" data-cat="food" aria-hidden="true">S</span>
+                  <span class="try-row__text"><span class="try-row__name" data-try="merchant">Swiggy</span><span class="try-row__sub" data-try="sub">Food &middot; just&nbsp;now</span></span>
+                  <span class="try-row__amt" data-try="amount">&#8377;349</span>
+                </div>
+                <dl class="try-meta" data-try="meta"><dt>Method</dt><dd data-try="method">Not recorded</dd></dl>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section ground-inverse" id="privacy" data-moment="line-carries-colour" data-moment-opts='{"from": "base"}' aria-labelledby="privacy-h">
+    <div class="wrap">
+      <div class="grid">
+        <div class="span-5 stack-6">
+          <h2 id="privacy-h">What Finora reads, and what it keeps</h2>
+          <ul class="rows">
+            <li><span class="rows__name">Only alerts that mention a &#8377; amount</span><p>Every other notification is ignored and never stored.</p></li>
+            <li><span class="rows__name">Only the expense, never the alert text</span><p>Amount, merchant, category, time and payment method.</p></li>
+            <li><span class="rows__name">Nothing leaves the phone unless you back up</span><p>Backed-up rows are readable by your account alone.</p></li>
+          </ul>
+          <a class="link" href="privacy.html">Read the privacy policy</a>
+        </div>
+        <div class="frame frame--split frame--lit span-6 start-7" role="img" aria-label="Finora's Your Data screen, shown before notification access is turned on, listing what Finora reads and what it keeps">
+          <div class="stage stage--fade-b"><div class="at-rise" style="--ax:calc(50% - 150px);--ay:56px;--ay-sm:24px"><div class="device"><img src="assets/screens/consent.webp" alt="" width="404" height="900"></div></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="faq" aria-labelledby="faq-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <div class="span-5 stack-4">
+          <h2 id="faq-h">Questions</h2>
+          <p class="t-lead muted">About Android, Pro, bank SMS and your data.</p>
+          <a class="link" href="mailto:hello@finora.example">Email the Finora team</a>
+        </div>
+        <div class="faq span-6 start-7">
+          <div class="faq__item"><h3>Does Finora work on an iPhone?</h3><p>Not for automatic logging. Reading payment alerts needs Android&rsquo;s notification access, so Finora is built for Android phones.</p></div>
+          <div class="faq__item"><h3>What does Finora Pro cost?</h3><p>Tracking, charts and backup are free. Monthly Outlook is the Pro feature, and its price is set when Pro goes on sale through Google Play.</p></div>
+          <div class="faq__item"><h3>What happens while Finora is closed?</h3><p>The listener keeps running. Alerts wait on the phone and become expenses the next time you open Finora.</p></div>
+          <div class="faq__item"><h3>Does Finora read my bank SMS?</h3><p>Only after you turn on SMS Access in Settings. It is off when you install the app.</p></div>
+          <div class="faq__item"><h3>Do I need a Finora account?</h3><p>No. Finora works offline. Sign in with Google only if you want backup and sync across phones.</p></div>
+          <div class="faq__item"><h3>How do I delete my Finora backup?</h3><p>Open Settings, then Backup, and delete your backup and account there.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer closing" id="contact" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--type">
+      <div class="section-head">
+        <h2 id="close-h">Put Finora on your Android phone</h2>
+        <p>Free to download. Works offline, with no account.</p>
+      </div>
+      <a class="btn btn--primary" href="https://github.com/kanhadewangan/Finora/releases">Get the Android app<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+      <div class="closing__art" data-ui-pause-host>
+        <div class="closing__phone"><div class="device"><img src="assets/screens/onboarding.webp" alt="" width="404" height="900" loading="lazy"></div></div>
+        <!-- Penny, Finora's mascot: assets/finora/penny/penny.js draws her from the app's Mascot.tsx -->
+        <div class="closing__penny" data-penny data-penny-mood="happy" data-penny-follow aria-hidden="true"></div>
+      </div>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-4 stack-4">
+          <a class="nav__logo" href="#top"><img src="assets/finora-logo.png" alt="Finora" width="111" height="24"></a>
+          <p class="footer__lede">Payment alerts in, expenses out.</p>
+        </div>
+        <div class="span-2 footer__col"><h3>Features</h3><ul><li><a href="#budget">Daily budget</a></li><li><a href="#features">Insights</a></li><li><a href="#try">Try an alert</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Outlook</h3><ul><li><a href="#outlook">Forecast</a></li><li><a href="#apps">Apps</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Privacy</h3><ul><li><a href="#privacy">Your data</a></li><li><a href="privacy.html">Policy</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Questions</h3><ul><li><a href="#faq">Questions</a></li><li><a href="mailto:hello@finora.example">Email us</a></li></ul></div>
+      </div>
+      <div class="footer__legal">
+        <span>&copy; 2026 Finora &nbsp; <a href="privacy.html">Privacy</a></span>
+        <div class="socials"></div>
+        <span class="credits">Product names and logos are trademarks of their owners</span>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<nav class="actionbar" aria-label="Quick actions">
+  <a class="btn btn--primary" href="https://github.com/kanhadewangan/Finora/releases">Get the Android app</a>
+</nav>
+
+<script type="module" src="assets/system.js"></script>
+<script type="module" src="assets/finora/penny/penny.js"></script>
+<script type="module" src="assets/motion/motion.js"></script>
+<script type="module" src="assets/layout/layout.js"></script>
+<script type="module" src="assets/diagrams/mount.js"></script>
+<script type="module" src="assets/finora/demo/demo.js"></script>
+<!-- Dev only: agentation feedback toolbar, loads on localhost only (?noagentation turns it off). -->
+<script type="module">
+  if (['localhost', '127.0.0.1'].includes(location.hostname) && !location.search.includes('noagentation')) {
+    globalThis.process ??= { env: { NODE_ENV: 'development' } }; // agentation reads it; a bundler normally supplies it
+    const [{ createElement }, { createRoot }, { Agentation }] = await Promise.all([
+      import('react'), import('react-dom/client'), import('agentation'),
+    ]);
+    const host = document.body.appendChild(document.createElement('div'));
+    host.id = 'agentation';
+    createRoot(host).render(createElement(Agentation));
+  }
+</script>
+<script type="module">
+  // The page's own loops (Home banner, Insights bar) get the kit's pause button and, like kit loops, hold still on
+  // phones, under reduced motion and with the motion layer off. Penny (assets/finora/penny) runs her own loops the same way.
+  import { pausable, reduced } from './assets/ui/ui.js';
+  import { pennyFor, moodFor } from './assets/finora/penny/penny.js';
+  const still = reduced() || matchMedia('(max-width: 639px)').matches || document.documentElement.dataset.motion === 'off';
+  document.documentElement.classList.toggle('loops-still', still);
+  const inr = n => '\u20B9' + n.toLocaleString('en-IN');
+  // Penny in the footer hops with a coin when clicked, and waves once, in full, when a mouse arrives (touch would latch :hover)
+  const art = document.querySelector('.closing__art'), host = art && art.querySelector('[data-penny]'), penny = pennyFor(host);
+  if (penny) {
+    host.addEventListener('click', () => penny.hop());
+    if (!still) art.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') penny.wave(); });
+  }
+  // Budget: the slider is today's spend against the app's 3,000 rupee limit; the app's line for each mood, the limit bar and
+  // Penny follow it. She shakes on entering worried or over, and hops when the day is back to happy.
+  const range = document.getElementById('budget-spent');
+  if (range) {
+    const LIMIT = 3000, RANK = { happy: 0, ok: 1, worried: 2, over: 3 };
+    const [amt, line, bar, pct] = ['amt', 'line', 'bar', 'pct'].map(k => document.querySelector(`[data-budget-${k}]`));
+    const buddy = pennyFor(document.querySelector('#budget [data-penny]'));
+    const say = { happy: l => `Nice pace. ${inr(l)} left.`, ok: l => `Past halfway. ${inr(l)} left.`, worried: l => `Careful, only ${inr(l)} left.`, over: l => `${inr(-l)} over today\u2019s limit.` };
+    let mood = moodFor(range.value / LIMIT);
+    const show = () => {
+      const spent = +range.value, used = spent / LIMIT, m = moodFor(used);
+      amt.textContent = inr(spent);
+      range.setAttribute('aria-valuetext', `${inr(spent)} spent of ${inr(LIMIT)}`);
+      line.textContent = say[m](LIMIT - spent);
+      bar.style.setProperty('--used', Math.min(1, used));
+      bar.dataset.mood = m;
+      pct.textContent = `${Math.round(used * 100)}% of ${inr(LIMIT)} daily limit`;
+      if (buddy && m !== mood) {
+        buddy.setMood(m);
+        if (RANK[m] > RANK[mood] && RANK[m] >= 2) buddy.hop({ alarmed: true, coin: false });
+        else if (m === 'happy') buddy.hop();
+      }
+      mood = m;
+    };
+    range.addEventListener('input', show);
+    show();
+  }
+  if (!still) {
+    for (const [el, box] of [['.bar-grow', '.device--bar']].map(([a, b]) => [document.querySelector(a), document.querySelector(b)])) {
+      if (el && box) pausable(box.closest('.panel') || box, { pause: () => el.classList.add('is-paused'), resume: () => el.classList.remove('is-paused') });
+    }
+    // Home banner: cycles four payments, each amount counting up as it lands; Penny on the screen reacts to each one
+    const t = document.querySelector('[data-money]');
+    const pays = [['Swiggy', 'Food', 349], ['Uber', 'Travel', 182], ['Zepto', 'Groceries', 212], ['Amazon', 'Shopping', 899]];
+    const [shop, amt] = ['shop', 'amt'].map(k => t.querySelector(`[data-money-${k}]`));
+    let i = 0, timer = 0, onScreen = false, paused = false;
+    const count = to => { const t0 = performance.now(); const step = now => { const k = Math.min(1, Math.max(0, now - t0) / 700); amt.textContent = '+' + inr(Math.round(to * (1 - (1 - k) ** 3))); if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); };
+    const next = () => {
+      t.classList.add('is-out');
+      setTimeout(() => {
+        const [s, c, a] = pays[i]; i = (i + 1) % pays.length;
+        shop.textContent = `${s} \u00B7 ${c}`; amt.textContent = '+' + inr(0);
+        t.classList.remove('is-out');
+        count(a);
+        t.dispatchEvent(new CustomEvent('finora:spend', { bubbles: true, detail: { amount: a, merchant: s, category: c } }));
+      }, 160);
+    };
+    const run = () => { clearInterval(timer); if (onScreen && !paused) { next(); timer = setInterval(next, 3200); } };
+    new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; run(); }).observe(t);
+    pausable(t.closest('.panel'), { pause: () => { paused = true; clearInterval(timer); }, resume: () => { paused = false; run(); } });
+  }
+</script>
+</body>
+</html>

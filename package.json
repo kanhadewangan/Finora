@@ -1,0 +1,12 @@
+{
+  "name": "finora-site",
+  "private": true,
+  "scripts": {
+    "serve": "node tests/serve.mjs",
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "agentation": "^3.1.2"
+  }
+}
