@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <!-- Bank debit SMS. Asked for at runtime from Settings → SMS Access. -->
   <uses-permission android:name="android.permission.READ_SMS" />
+  <!-- "₹349 spend captured" alerts. Asked for at runtime (Android 13+) on the consent page. -->
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
   <application>
     <service
       android:name="expo.modules.spendifynotifications.SpendifyNotificationListener"

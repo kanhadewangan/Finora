@@ -1,13 +1,14 @@
 import { Link, useRouter } from 'expo-router';
 import { ArrowDown, ArrowUp } from 'lucide-react-native';
-import { useEffect, useMemo, useRef } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { AppState, Pressable, StyleSheet, View } from 'react-native';
 
 import { ExpenseCell } from '@/components/ExpenseCell';
 import { Mascot, moodFor, type MascotHandle, type Mood } from '@/components/Mascot';
 import {
   Amount,
   Card,
+  Cell,
   CircleButton,
   EmptyState,
   InsetGroup,
@@ -16,15 +17,15 @@ import {
   StackedBar,
   Text,
 } from '@/components/ui';
-import { formatINR, formatLongDay } from '@/lib/format';
+import { addDays, dayKey, formatINR, formatLongDay, startOfDay } from '@/lib/format';
 import { Reveal } from '@/lib/gsap';
-import { statsSummary, todaySummary } from '@/lib/selectors';
+import { onDay, statsSummary, sum, todaySummary } from '@/lib/selectors';
 import { useStore } from '@/lib/store';
 import { useTheme } from '@/lib/ThemeProvider';
 import { categoryColor, radius, size } from '@/lib/theme';
 import { categoryLabel } from '@/lib/types';
 
-function SeeAll({ href, label }: { href: '/insights' | '/expenses'; label: string }) {
+function SeeAll({ href, label }: { href: '/insights' | '/expenses' | '/budget'; label: string }) {
   return (
     <Link href={href} asChild>
       <Pressable accessibilityRole="link" accessibilityLabel={label} hitSlop={12}>
@@ -61,14 +62,40 @@ function Stat({ label, value, count }: { label: string; value: number; count?: b
   );
 }
 
+// Local midnight of today; moves to the new day at midnight and when the app returns to the
+// foreground (timers don't run while it's backgrounded).
+function useToday() {
+  const [today, setToday] = useState(() => startOfDay(new Date()));
+  useEffect(() => {
+    const check = () =>
+      setToday((d) =>
+        startOfDay(new Date()).getTime() === d.getTime() ? d : startOfDay(new Date())
+      );
+    const timer = setTimeout(check, addDays(today, 1).getTime() - Date.now() + 1000);
+    const sub = AppState.addEventListener('change', (s) => s === 'active' && check());
+    return () => {
+      clearTimeout(timer);
+      sub.remove();
+    };
+  }, [today]);
+  return today;
+}
+
 export default function Home() {
   const { c } = useTheme();
   const router = useRouter();
   const expenses = useStore((s) => s.expenses);
   const initials = useStore((s) => s.settings.profile.initials);
   const limit = useStore((s) => s.settings.dailyLimit);
-  const t = useMemo(() => todaySummary(expenses), [expenses]);
-  const stats = useMemo(() => statsSummary(expenses), [expenses]);
+  const today = useToday();
+  const t = useMemo(() => todaySummary(expenses, today), [expenses, today]);
+  const stats = useMemo(() => statsSummary(expenses, today), [expenses, today]);
+  const days = useMemo(() => {
+    return Array.from({ length: 7 }, (_, i) => {
+      const d = addDays(today, -i);
+      return { d, spent: sum(onDay(expenses, d)) };
+    });
+  }, [expenses, today]);
 
   const used = limit ? t.total / limit : 0;
   const left = limit - t.total;
@@ -87,7 +114,7 @@ export default function Home() {
 
   return (
     <LargeTitleScreen
-      eyebrow={formatLongDay(new Date())}
+      eyebrow={formatLongDay(today)}
       title="Today"
       trailing={
         <CircleButton
@@ -165,9 +192,28 @@ export default function Home() {
         <Stat label="Transactions" value={stats.transactionCount} count />
       </Reveal>
 
+      <Reveal index={2}>
+        <InsetGroup
+          header="Day by day"
+          headerTrailing={<SeeAll href="/budget" label="See the last 14 days" />}>
+          {days.map(({ d, spent }, i) => (
+            <Cell
+              key={dayKey(d)}
+              title={i === 0 ? 'Today' : i === 1 ? 'Yesterday' : formatLongDay(d)}
+              value={
+                <Text weight="600" color={limit && spent > limit ? 'red' : 'label'} tabular>
+                  {formatINR(spent)}
+                </Text>
+              }
+              last={i === days.length - 1}
+            />
+          ))}
+        </InsetGroup>
+      </Reveal>
+
       {t.split.length > 0 ? (
         <>
-          <Reveal index={2}>
+          <Reveal index={3}>
             <InsetGroup
               header="By category"
               headerTrailing={<SeeAll href="/insights" label="See all categories" />}>
@@ -191,7 +237,7 @@ export default function Home() {
               </View>
             </InsetGroup>
           </Reveal>
-          <Reveal index={3}>
+          <Reveal index={4}>
             <InsetGroup
               header="Recent"
               headerTrailing={<SeeAll href="/expenses" label="See all expenses" />}
